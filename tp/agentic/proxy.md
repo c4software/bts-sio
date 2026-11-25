@@ -14,9 +14,9 @@ Ce TP est pour les étudiants en avance. Il n'est pas nécessaire pour la suite,
 
 Dans [le TP sur l'utilisation](./utilisation.md#brancher-un-modele), vous avez branché OpenCode sur plusieurs fournisseurs : NVIDIA, AMD, le proxy de la classe. Et dans [le TP sur les limites](./limites.md#cout-et-quotas), vous avez vu que les offres gratuites ont toutes leurs règles : 40 requêtes par minute ici, 20 là, un accès qui s'arrête au bout de 30 jours ailleurs.
 
-Ce qui donne, à la fin, autant d'adresses que de fournisseurs, avec à chaque fois sa clé et ses noms de modèles, et chaque agent (OpenCode, pi, Claude Code…) doit tous les connaître. Le jour où l'accès AMD expire, il faut tout reconfigurer.
+Résultat : autant d'adresses que de fournisseurs, chacune avec sa clé et ses noms de modèles, et chaque agent (OpenCode, pi, Claude Code) doit les connaître tous. Le jour où l'accès AMD expire, il faut tout reconfigurer.
 
-C'est exactement le problème que règle [llm-proxy](https://github.com/c4software/llm-proxy), le proxy que votre enseignant fait tourner pour la classe. Dans ce TP, vous montez le vôtre, sur votre machine. Vous commencerez par deux fournisseurs gratuits, NVIDIA et AMD, puis vous en ajouterez autant que vous voulez : OpenRouter, OpenCode Go, Groq, Mistral… Chacun coûte une table de configuration et une variable, rien de plus.
+[llm-proxy](https://github.com/c4software/llm-proxy), le proxy que votre enseignant fait tourner pour la classe, règle ce problème. Vous montez le vôtre sur votre machine, en commençant par deux fournisseurs gratuits, NVIDIA et AMD, puis vous en ajoutez autant que vous voulez : OpenRouter, OpenCode Go, Groq, Mistral. Chacun ne coûte qu'une table de configuration et une variable.
 
 ## Prérequis
 
@@ -46,9 +46,9 @@ Voici ce que vous allez construire :
 
 ![À gauche, vos agents (OpenCode avec son opencode.json, curl pour vérifier, le navigateur pour le tableau de bord /ui) envoient leurs requêtes avec la clé du proxy à llm-proxy, sur http://localhost:8000. Le proxy tourne sur votre machine avec Docker Compose ; il lit ses réglages dans data/config.toml (tables proxy, backends.nvidia et backends.amd) et ses secrets dans .env (PROXY_API_KEY, NVIDIA_API_KEY, AMD_API_KEY). Il vérifie la clé du proxy, lit le préfixe du modèle, remplace la clé par celle du fournisseur et envoie la requête à NVIDIA (integrate.api.nvidia.com, clé nvapi-, environ 40 requêtes par minute) pour les modèles nvidia/…, ou à AMD Token Lab (api.tokenlab.amd.com, clé tl-, 30 jours, 20 requêtes par minute) pour les modèles amd/…](./res/proxy_installation.svg)
 
-Il y a trois clés dans ce schéma, et c'est tout l'intérêt. La **clé du proxy** est la seule que vos agents connaissent. Les clés NVIDIA (`nvapi-…`) et AMD (`tl-…`) restent sur la machine du proxy, dans un fichier `.env`, et ne sont jamais données à un agent.
+Trois clés circulent dans ce schéma. La **clé du proxy** est la seule que vos agents connaissent ; les clés NVIDIA (`nvapi-…`) et AMD (`tl-…`) restent sur la machine du proxy dans un fichier `.env`.
 
-Le proxy choisit le fournisseur grâce au préfixe du nom de modèle : `amd/Gemma-4-31B-IT` part chez AMD, qui reçoit `Gemma-4-31B-IT`. Vous l'avez vu côté client dans [le TP sur le principe](./principe.md#trois-api-pour-la-meme-chose) ; cette fois, c'est vous qui écrivez la table de routage.
+Le fournisseur est choisi d'après le préfixe du nom de modèle : `amd/Gemma-4-31B-IT` part chez AMD, qui reçoit `Gemma-4-31B-IT`. Vous aviez vu ce mécanisme du côté client dans [le TP sur le principe](./principe.md#trois-api-pour-la-meme-chose). Cette fois vous écrivez la table de routage.
 
 ::: details Question : pourquoi ne pas simplement mettre la clé NVIDIA dans `opencode.json` ?
 Pour un seul agent sur une seule machine, ça marcherait (avec `{env:NVIDIA_API_KEY}`, jamais la clé en clair). Mais :
@@ -61,7 +61,7 @@ Pour un seul agent sur une seule machine, ça marcherait (avec `{env:NVIDIA_API_
 
 ## Les briques du proxy
 
-Avant de l'installer, ouvrons la boîte. llm-proxy n'est pas un bloc unique : c'est une pile Docker Compose, et dans son conteneur principal une suite de briques que chaque requête traverse dans le même ordre. Les connaître, ça veut dire savoir **où regarder** quand quelque chose ne marche pas.
+Avant de l'installer, regardons de quoi il est fait. llm-proxy est une pile Docker Compose dont le conteneur principal enchaîne plusieurs briques, toujours dans le même ordre pour chaque requête. Connaître cet ordre vous évite de chercher au hasard quand quelque chose ne marche pas.
 
 ### Autour du proxy : la pile
 
@@ -77,30 +77,31 @@ Avant de l'installer, ouvrons la boîte. llm-proxy n'est pas un bloc unique : c'
 
 ![Le trajet d'une requête dans le conteneur albert-proxy. À l'aller, cinq briques dans l'ordre : 1, l'authentification (la clé est-elle dans api_keys ? sinon 401) ; 2, la surface (OpenAI, Anthropic ou Responses, tout devient du chat) ; 3, le routage (amd/Gemma… va vers backends.amd, préfixe retiré) ; 4, la porte (si la part de tokens est dépassée, on attend son tour) ; 5, le relais (la clé du proxy est remplacée par celle du fournisseur). Au retour, le robinet compte les tokens dans stats.db et retraduit la réponse si besoin. À côté du trajet : le catalogue /v1/models, le tableau de bord /ui, les outils hébergés avec SearXNG, et le dossier data/. Autour du conteneur, .env et docker-compose.override.yml, lus par Docker Compose](./res/proxy_briques.svg)
 
-Prenons la requête d'OpenCode pour `amd/Gemma-4-31B-IT`, brique par brique.
+Suivons la requête d'OpenCode pour `amd/Gemma-4-31B-IT`, brique par brique.
 
-1. **L'authentification.** La première chose que fait le proxy : lire l'en-tête `Authorization: Bearer …` et chercher la clé dans `[proxy].api_keys`. Absente ou fausse : réponse `401` (`invalid_api_key`), et la requête ne va pas plus loin. Le fournisseur n'en saura jamais rien.
-2. **La surface.** Le proxy accepte trois API (vous les avez vues dans [le TP sur le principe](./principe.md#trois-api-pour-la-meme-chose)) : Chat Completions (OpenCode, curl), Messages d'Anthropic (Claude Code) et Responses (Codex). Les deux dernières sont traduites en Chat Completions, la seule que parlent nos fournisseurs. Dans notre configuration minimale, seule la première est ouverte ; les autres répondent `404`.
-3. **Le routage.** Le proxy lit le champ `model` : le préfixe `amd/` désigne la table `[backends.amd]`. Il retire le préfixe (AMD reçoit `Gemma-4-31B-IT`). Préfixe inconnu : `400` (`unknown_backend_prefix`).
-4. **La porte.** Si le partage équitable est réglé (nous le verrons à la fin), une clé qui a déjà consommé sa part de tokens de l'heure attend ici son tour. Rien n'est refusé, la requête est seulement retardée. Sans réglage, la porte est grande ouverte.
-5. **Le relais.** Le proxy remplace l'en-tête `Authorization` par la clé AMD (lue dans `.env` au démarrage) et envoie la requête à `https://api.tokenlab.amd.com/v1/chat/completions`. Si AMD refuse cette clé, l'erreur est `upstream_auth_error` : ce n'est plus le proxy qui refuse, c'est le fournisseur.
+1. **L'authentification.** Le proxy lit d'abord l'en-tête `Authorization: Bearer …` et cherche la clé dans `[proxy].api_keys`. Absente ou fausse, il répond `401` (`invalid_api_key`) et s'arrête là. Le fournisseur n'est jamais prévenu.
+2. **La surface.** Le proxy accepte les trois API vues dans [le TP sur le principe](./principe.md#trois-api-pour-la-meme-chose) : Chat Completions (OpenCode, curl), Messages d'Anthropic (Claude Code) et Responses (Codex). Nos fournisseurs ne parlent que Chat Completions, donc les deux autres sont traduites. Notre configuration minimale n'ouvre que la première, les autres répondent `404`.
+3. **Le routage.** Le proxy lit le champ `model` et le préfixe `amd/` le dirige vers la table `[backends.amd]`, dont il retire le préfixe (AMD reçoit `Gemma-4-31B-IT`). Un préfixe inconnu donne `400` (`unknown_backend_prefix`). Un modèle que la table n'expose pas (nous verrons le réglage `models` avec [OpenRouter](#openrouter)) donne `404` (`model_not_found`).
+4. **La porte.** Le partage équitable, que nous réglerons à la fin, accorde un quota de tokens par clé et par heure : une clé qui a déjà consommé sa part attend ici son tour, la requête est retardée mais jamais refusée. Les [quotas](#respecter-les-limites-des-fournisseurs) déclarés d'un fournisseur fonctionnent pareil, la requête attend qu'une place se libère dans sa minute. Sans réglage, la porte est grande ouverte.
+5. **Le relais.** Le proxy remplace l'en-tête `Authorization` par la clé AMD (lue dans `.env` au démarrage) et envoie la requête à `https://api.tokenlab.amd.com/v1/chat/completions`. Si AMD refuse cette clé, l'erreur remontée est `upstream_auth_error` : le fournisseur a refusé, pas le proxy.
 
-Au retour, la réponse traverse ce que le code du proxy appelle un « robinet ». Il la laisse passer au fil de l'eau, même en flux mot par mot, mais lit au passage le nombre de tokens consommés pour l'écrire dans `stats.db`, avec la date, le modèle, la clé et la durée. Jamais le contenu. Pour un client Anthropic ou Responses, c'est aussi lui qui retraduit la réponse dans sa langue.
+Au retour, la réponse traverse ce que le code du proxy appelle un « robinet ». Elle passe au fil de l'eau, y compris en flux mot par mot, mais le robinet lit au passage le nombre de tokens consommés et l'écrit dans `stats.db` avec la date, le modèle, la clé et la durée. Jamais le contenu. Pour un client Anthropic ou Responses, c'est aussi lui qui retraduit la réponse.
 
-À côté de ce trajet, quatre briques ne relaient rien elles-mêmes :
+D'autres briques du proxy n'interviennent pas dans ce trajet :
 
-- le catalogue (`/v1/models`) interroge chaque fournisseur, réunit les listes et ajoute les préfixes : c'est grâce à lui que `opencode models` voit `amd/…` et `nvidia/…` dans une seule liste ;
+- le catalogue (`/v1/models`) interroge chaque fournisseur, réunit les listes et ajoute les préfixes. C'est lui qui fait que `opencode models` voit `amd/…` et `nvidia/…` dans une seule liste ;
 - le tableau de bord (`/ui`) lit `stats.db` pour les statistiques, propose un chat et affiche la configuration, sans jamais la modifier ;
-- les outils hébergés (`web_search`, `ocr`…) sont des outils que le proxy exécute lui-même à la place du client, quand un modèle les appelle ; `web_search` interroge SearXNG ;
-- le dossier `data/` garde tout ce qui doit survivre à un redémarrage.
+- les outils hébergés (`web_search`, `ocr`…) sont exécutés par le proxy à la place du client quand un modèle les appelle ; `web_search` interroge SearXNG ;
+- le dossier `data/` conserve tout ce qui doit survivre à un redémarrage.
 
-Vous gardez ce schéma sous les yeux pour la suite : à chaque erreur, demandez-vous quelle brique a répondu. Pour vous entraîner, retrouvez la brique qui a produit chacune de ces réponses, et dites si la requête a atteint le fournisseur.
+Ce schéma sert pour tout le reste du TP : à chaque erreur, identifiez d'abord la brique qui a répondu. Entraînez-vous, retrouvez la brique d'origine de chacune de ces réponses et dites si la requête a atteint le fournisseur.
 
 1. `invalid_api_key`
 2. `unknown_backend_prefix`
 3. `upstream_auth_error`
 4. Une réponse correcte, mais qui arrive au bout de deux minutes, à la fin d'une longue session d'un agent.
 5. `404` sur `/v1/messages`, en essayant Claude Code.
+6. `model_not_found`, en demandant un modèle payant d'OpenRouter.
 
 ::: details Voir les réponses
 1. L'authentification, brique 1 : la clé du proxy est absente ou fausse. Le fournisseur n'a rien reçu.
@@ -108,6 +109,7 @@ Vous gardez ce schéma sous les yeux pour la suite : à chaque erreur, demandez-
 3. Le relais, brique 5 : le proxy a bien envoyé la requête, mais le fournisseur a refusé sa clé (clé fausse, expirée, ou pas transmise au conteneur).
 4. Probablement la porte, brique 4 : la clé a dépassé sa part de tokens de l'heure, et la requête a attendu son tour avant de partir. Le fournisseur l'a reçue, en retard. (Un fournisseur lent ou surchargé donne le même symptôme : le tableau de bord et le journal permettent de trancher.)
 5. La surface, brique 2 : la surface Anthropic n'est pas activée (`[anthropic]` absente de `config.toml`). Le fournisseur n'a rien reçu.
+6. Le routage, brique 3 : le préfixe `openrouter/` est connu, mais la table n'expose que certains modèles (réglage `models`). Le fournisseur n'a rien reçu.
 :::
 
 ## Obtenir les clés des fournisseurs
@@ -118,7 +120,7 @@ Vous l'avez normalement déjà fait dans [le TP sur l'utilisation](./utilisation
 
 ### AMD (Token Lab)
 
-Même chose : la création de la clé (`tl-…`) est décrite dans [le TP sur l'utilisation](./utilisation.md#amd), avec ses conditions. Le point d'accès est `https://api.tokenlab.amd.com/v1`, compatible OpenAI. L'accès s'arrête au bout de 30 jours, et c'est justement une bonne raison de passer par un proxy. Quand il expire, vous retirez une table de la configuration, et vos agents ne voient rien d'autre que des modèles en moins.
+Même chose : la création de la clé (`tl-…`) est décrite dans [le TP sur l'utilisation](./utilisation.md#amd), avec ses conditions. Le point d'accès est `https://api.tokenlab.amd.com/v1`, compatible OpenAI. L'accès s'arrête au bout de 30 jours, ce qui est une bonne raison de passer par un proxy : quand il expire, vous retirez une table de la configuration et vos agents voient simplement des modèles en moins.
 
 Avant d'aller plus loin, vérifiez que chaque clé marche directement, sans proxy :
 
@@ -201,17 +203,17 @@ url = "https://api.tokenlab.amd.com"
 api_key = "${AMD_API_KEY}"
 ```
 
-Quelques remarques. `${NVIDIA_API_KEY}` est remplacé au démarrage par la variable d'environnement du même nom, le fichier ne contient donc aucun secret. L'`url` s'écrit sans `/v1` : le proxy ajoute lui-même le chemin demandé par le client (`/v1/models`, `/v1/chat/completions`…). Tout le reste prend sa valeur par défaut, décrite dans [la documentation de la configuration](https://github.com/c4software/llm-proxy/blob/master/docs/configuration.md).
+`${NVIDIA_API_KEY}` est remplacé au démarrage par la variable d'environnement du même nom, le fichier ne contient donc aucun secret. L'`url` s'écrit sans `/v` parce que le proxy ajoute le chemin demandé par le client (`/v1/models`, `/v1/chat/completions`…). Tout le reste prend sa valeur par défaut, décrite dans [la documentation de la configuration](https://github.com/c4software/llm-proxy/blob/master/docs/configuration.md).
 
 ::: details Question : que se passerait-il avec `api_keys = []` ?
-Le proxy serait ouvert : n'importe qui capable de joindre votre machine sur le port 8000 (un camarade sur le même Wi-Fi, par exemple) pourrait utiliser vos clés NVIDIA et AMD, sans même les connaître. C'est le piège classique d'un proxy : il transforme une clé secrète en un service accessible à tous. D'où la première ligne de notre configuration.
+Le proxy serait ouvert. N'importe qui capable de joindre votre machine sur le port 8000, un camarade sur le même Wi-Fi par exemple, pourrait utiliser vos clés NVIDIA et AMD sans même les connaître. Le piège est classique : un proxy transforme une clé secrète en service accessible à tous. D'où la première ligne de notre configuration.
 :::
 
 ### Transmettre les clés au conteneur
 
-Dernier piège : le `.env` est lu par Docker Compose, mais une variable n'arrive dans le conteneur que si le service la demande dans sa section `environment:`. Le `docker-compose.yml` du projet transmet `PROXY_API_KEY`, mais il ne connaît ni NVIDIA ni AMD.
+Dernier piège : le `.env` est lu par Docker Compose, mais une variable n'arrive dans le conteneur que si le service la demande dans sa section `environment:`. Le `docker-compose.yml` du projet transmet `PROXY_API_KEY` et ne connaît ni NVIDIA ni AMD.
 
-On ne modifie pas le fichier du projet, il serait écrasé à la prochaine mise à jour : on ajoute un `docker-compose.override.yml`, que Docker Compose fusionne automatiquement avec le premier, et que le projet ignore déjà dans Git :
+Plutôt que de modifier le fichier du projet, qui serait écrasé à la prochaine mise à jour, ajoutez un `docker-compose.override.yml`. Docker Compose le fusionne automatiquement avec le premier, et le projet l'ignore déjà dans Git :
 
 ```yaml
 # docker-compose.override.yml
@@ -224,7 +226,7 @@ services:
       AMD_API_KEY: "${AMD_API_KEY}"
 ```
 
-La ligne `image:` évite une construction de plusieurs minutes : le projet publie une image prête à l'emploi, publique, à chaque nouvelle version. Sans elle, Docker Compose suit le `build:` du `docker-compose.yml` et construit l'image sur votre machine.
+Avec la ligne `image:`, vous prenez l'image publique que le projet publie à chaque nouvelle version, au lieu de la construire sur place, ce qui prend plusieurs minutes. Sans elle, Docker Compose suit le `build:` du `docker-compose.yml`.
 
 Vérifiez la fusion (attention, cette commande affiche les clés en clair, ne la faites pas en partageant votre écran) :
 
@@ -252,12 +254,14 @@ docker compose logs albert-proxy | grep -E "backend|auth"
 ```
 
 ```
-INFO backend nvidia (fallback sans modèle) → https://integrate.api.nvidia.com | sans quota, contacté à la demande | clé : injectée
+INFO backend nvidia → https://integrate.api.nvidia.com | sans quota, contacté à la demande | clé : injectée
+INFO backend nvidia : aucune injection de tool_choice
 INFO backend amd → https://api.tokenlab.amd.com | sans quota, contacté à la demande | clé : injectée
+INFO backend amd : aucune injection de tool_choice
 INFO auth proxy ACTIVE : 1 clé(s) acceptée(s), /healthz exempté
 ```
 
-Trois choses à vérifier : les deux backends sont là, chacun avec `clé : injectée`, et l'authentification est active.
+Vérifiez que les deux backends sont là, chacun avec `clé : injectée`, et que l'authentification est active. Les lignes `tool_choice` concernent un réglage dont nos fournisseurs n'ont pas besoin.
 
 ::: details Le conteneur redémarre en boucle avec « unable to open database file » ?
 Le proxy écrit dans le dossier `data/` de votre machine, sous l'identité `PUID:PGID` du `.env` (1000 par défaut, le premier utilisateur d'une machine Linux). Si ce n'est pas votre identifiant (`id -u`), corrigez `PUID` et `PGID`. Avec Docker rootless, votre utilisateur correspond à `root` dans le conteneur : mettez `PUID=0` et `PGID=0`.
@@ -265,14 +269,14 @@ Le proxy écrit dans le dossier `data/` de votre machine, sous l'identité `PUID
 
 ## Vérifier avec curl
 
-Comme pour le proxy de la classe, l'adresse et la clé vont dans des variables d'environnement. Reprenez les mêmes noms que dans le TP précédent : votre `opencode.json` marchera sans changement.
+Comme pour le proxy de la classe, l'adresse et la clé vont dans des variables d'environnement. Reprenez les mêmes noms que dans le TP précédent, votre `opencode.json` marchera sans changement.
 
 ```bash
 export LLM_PROXY_URL="http://localhost:8000"
 export LLM_PROXY_API_KEY="la-cle-du-proxy"   # la valeur de PROXY_API_KEY
 ```
 
-Puis, trois essais :
+Puis, dans l'ordre :
 
 ```bash
 # 1. le catalogue, avec la clé
@@ -298,13 +302,13 @@ Vous obtenez la liste des modèles avec la clé, `invalid_api_key` sans, et `OK`
 :::
 
 ::: details Question : que se passe-t-il si vous oubliez une variable dans `docker-compose.override.yml` ?
-Faites l'essai : retirez la ligne `AMD_API_KEY`, puis `docker compose up -d` (le service est recréé avec le nouvel environnement). Trois indices :
+Faites l'essai : retirez la ligne `AMD_API_KEY`, puis `docker compose up -d`. Le service est recréé avec le nouvel environnement, et le journal comme le catalogue le font voir :
 
 - au démarrage, le journal prévient : `variables d'environnement absentes ou vides […] : AMD_API_KEY (une clé dans .env doit AUSSI être transmise au conteneur […])` ;
-- les modèles `amd/…` disparaissent de `/v1/models` : sans clé, AMD refuse de donner son catalogue ;
-- une question à `amd/Gemma-4-31B-IT` répond `upstream_auth_error` : c'est AMD qui a refusé la clé du proxy, pas le proxy qui a refusé la vôtre.
+- les modèles `amd/…` disparaissent de `/v1/models`, sans clé AMD refuse de donner son catalogue ;
+- une question à `amd/Gemma-4-31B-IT` répond `upstream_auth_error` : AMD a refusé la clé du proxy, ce n'est pas le proxy qui a refusé la vôtre.
 
-Et avec un préfixe inconnu (`"model": "mistral/x"`), le proxy répond `unknown_backend_prefix` en rappelant les préfixes qu'il connaît. Remettez la ligne avant de continuer.
+Avec un préfixe inconnu (`"model": "mistral/x"`), le proxy répond `unknown_backend_prefix` en rappelant les préfixes qu'il connaît. Remettez la ligne avant de continuer.
 :::
 
 ## Brancher OpenCode
@@ -357,13 +361,17 @@ OK
 
 Passer d'AMD à NVIDIA, c'est changer de modèle dans `/models`, sans toucher à aucune clé.
 
+::: tip Sans écrire la liste des modèles
+Un `opencode.json` écrit à la main ne connaît que les modèles qu'on y a déclarés. Le tableau de bord propose une autre façon : **Configuration → Clients → OpenCode** donne un plugin, `llm-proxy.ts`, à poser dans `~/.config/opencode/plugins/`. Il lit lui aussi `LLM_PROXY_URL` et `LLM_PROXY_API_KEY`, déclare le provider `llmproxy` d'après le catalogue du proxy (relu toutes les 5 minutes) et branche les outils du proxy. Un fournisseur ajouté au proxy apparaît alors dans OpenCode sans rien modifier.
+:::
+
 ::: tip Que se passe-t-il derrière ?
 Chaque requête d'OpenCode suit [le trajet décrit plus haut](#dans-le-proxy-le-trajet-d-une-requete) : votre clé de proxy ne part jamais chez AMD, et la clé AMD ne part jamais chez OpenCode.
 :::
 
 ## Ajouter d'autres fournisseurs
 
-NVIDIA et AMD ne sont qu'un début. Tout fournisseur compatible OpenAI se met derrière votre proxy de la même façon, et c'est tout l'intérêt de la méthode : une table de plus dans `config.toml`, une variable de plus dans `.env` et dans l'override, et vos agents n'ont rien à changer.
+NVIDIA et AMD ne sont qu'un début. Tout fournisseur compatible OpenAI se branche de la même façon : une table de plus dans `config.toml`, une variable de plus dans `.env` et dans l'override, et vos agents n'ont rien à changer.
 
 ::: warning Des offres qui changent tous les mois
 Relevé le 15 novembre 2026. Les offres gratuites apparaissent, changent de limites et disparaissent : GitHub Models a fermé fin juillet 2026, Cerebras demande désormais une carte bancaire. Vérifiez toujours la page du fournisseur avant de vous inscrire.
@@ -382,7 +390,7 @@ Nous détaillons ci-dessous OpenRouter, Groq, Mistral et OpenCode Go. Choisissez
 
 ### OpenRouter
 
-[OpenRouter](https://openrouter.ai/) est lui-même… un proxy : une seule clé et une seule adresse pour des centaines de modèles de dizaines d'éditeurs. Beaucoup sont payants, mais une partie est gratuite, leur nom se termine par `:free`.
+[OpenRouter](https://openrouter.ai/) est un proxy, comme celui que vous montez : une seule clé et une seule adresse pour des centaines de modèles venus de dizaines d'éditeurs. Beaucoup sont payants, une partie est gratuite et leur nom se termine par `:free`.
 
 Pour la clé : créez un compte sur [openrouter.ai](https://openrouter.ai/), puis une clé dans **Keys** (elle commence par `sk-or-`). Le point d'accès est `https://openrouter.ai/api/v1`, compatible OpenAI :
 
@@ -392,18 +400,31 @@ url = "https://openrouter.ai/api"
 api_key = "${OPENROUTER_API_KEY}"
 ```
 
-Les modèles gratuits s'écrivent alors `openrouter/<éditeur>/<modèle>:free`, par exemple `openrouter/nvidia/nemotron-3.5-lightning:free` ou `openrouter/google/gemma-4-31b-it:free`. Pour les lister :
+Les modèles gratuits s'écrivent alors `openrouter/<éditeur>/<modèle>:free`, par exemple `openrouter/nvidia/nemotron-3.5-lightning:free` ou `openrouter/google/gemma-4-31b-it:free`.
+
+Le catalogue d'OpenRouter compte des centaines de modèles, payants pour la plupart. Le réglage `models` ne garde que ceux qui correspondent à un motif (le nom sans le préfixe `openrouter/`, `*` pour « n'importe quoi ») :
+
+```toml
+[backends.openrouter]
+url = "https://openrouter.ai/api"
+api_key = "${OPENROUTER_API_KEY}"
+models = ["*:free"]
+```
+
+Les autres disparaissent de `/v1/models`, et une requête qui les vise reçoit `404` (`model_not_found`) sans partir chez OpenRouter. Pour lister ceux qui restent :
 
 ```bash
-curl -s -H "Authorization: Bearer $LLM_PROXY_API_KEY" "$LLM_PROXY_URL/v1/models" | jq -r '.data[].id' | grep ':free'
+curl -s -H "Authorization: Bearer $LLM_PROXY_API_KEY" "$LLM_PROXY_URL/v1/models" | jq -r '.data[].id' | grep '^openrouter/'
 ```
+
+Le même réglage sert pour tout fournisseur dont on ne veut proposer qu'une partie du catalogue (`models = ["qwen3*", "gpt-oss-120b"]`).
 
 ::: warning Les limites des modèles gratuits
 D'après [la documentation d'OpenRouter](https://openrouter.ai/docs/api/reference/limits) (relevée le 14 novembre 2026), les modèles `:free` sont limités à 20 requêtes par minute et 50 requêtes par jour ; la limite passe à 1 000 par jour une fois que vous avez acheté au moins 10 crédits (environ 10 $). Pour un agent, qui fait une requête par tour de boucle, 50 par jour c'est une petite tâche. Au-delà, OpenRouter répond `429`.
 
-Deux autres précautions :
+Deux précautions en plus :
 
-- le catalogue du proxy liste aussi les modèles payants d'OpenRouter : sans crédits sur le compte, ils répondent par une erreur, mais vérifiez toujours le `:free` à la fin du nom ;
+- sans le réglage `models`, le catalogue du proxy liste aussi les modèles payants d'OpenRouter : sans crédits sur le compte, ils répondent par une erreur, mais vérifiez toujours le `:free` à la fin du nom ;
 - certains modèles gratuits ne sont proposés que si vous acceptez, dans les réglages de confidentialité d'OpenRouter, que vos échanges puissent être conservés ou servir à l'entraînement. Relisez [ce qui part chez un tiers](./limites.md#vos-donnees-partent-chez-un-tiers) avant de cocher la case.
 :::
 
@@ -441,7 +462,7 @@ Le plan Experiment est fait pour essayer : d'après les conditions relevées par
 
 ### OpenCode Go
 
-[OpenCode Go](https://opencode.ai/docs/go/) est l'abonnement d'OpenCode : 10 $ par mois pour une trentaine de modèles récents (GLM, Kimi, DeepSeek, Qwen, MiniMax…), choisis pour coder. Ce n'est pas gratuit, mais c'est l'un des moyens les moins chers d'utiliser de bons modèles avec un agent, et la plupart d'entre eux ne gardent aucune donnée (0 jour de conservation, pas d'entraînement, d'après la page de l'offre relevée le 14 novembre 2026).
+[OpenCode Go](https://opencode.ai/docs/go/) est l'abonnement d'OpenCode : 10 $ par mois pour une trentaine de modèles récents (GLM, Kimi, DeepSeek, Qwen, MiniMax…), choisis pour coder. Payant, donc, mais parmi ce qui existe pour utiliser de bons modèles avec un agent c'est l'un des moins chers, et la plupart ne gardent aucune donnée (0 jour de conservation, pas d'entraînement, d'après la page de l'offre relevée le 14 novembre 2026).
 
 Les limites sont exprimées en dollars par modèle : chaque modèle a un budget mensuel, dont au plus 20 % sur 5 heures et 50 % sur une semaine. Un modèle épuisé n'empêche pas d'utiliser les autres.
 
@@ -514,7 +535,7 @@ services:
       OPENCODE_GO_API_KEY: "${OPENCODE_GO_API_KEY}"
 ```
 
-Puis `docker compose up -d` et un coup d'œil au journal : une ligne `backend … clé : injectée` par fournisseur. Ajoutez enfin les modèles voulus dans votre `opencode.json` (`openrouter/nvidia/nemotron-3.5-lightning:free`, `groq/openai/gpt-oss-120b`…), exactement comme les autres. [La page d'installation du proxy](#generer-sa-configuration), plus bas, écrit ces trois fichiers pour la combinaison de votre choix.
+Puis `docker compose up -d` et un coup d'œil au journal : une ligne `backend … clé : injectée` par fournisseur. Ajoutez enfin les modèles voulus dans votre `opencode.json` (`openrouter/nvidia/nemotron-3.5-lightning:free`, `groq/openai/gpt-oss-120b`…), comme les autres. [La page d'installation du proxy](#generer-sa-configuration), plus bas, écrit ces trois fichiers pour la combinaison de votre choix.
 
 ::: tip Point de contrôle
 Vérifiez avec `/v1/models` que chacun de vos préfixes est là, puis posez la question « OK » à un modèle de chaque fournisseur (avec l'en-tête `x-opencode-session` pour `go/`).
@@ -523,9 +544,9 @@ Vérifiez avec `/v1/models` que chacun de vos préfixes est là, puis posez la q
 ::: details Question : quel fournisseur choisir pour quelle tâche ?
 Il n'y a pas de réponse unique, mais quelques repères.
 
-Pour apprendre et expérimenter, les offres gratuites (NVIDIA, AMD, OpenRouter `:free`, Groq, Mistral) suffisent, à condition d'accepter leurs limites et de lire leurs conditions sur les données. Pour une session de travail longue avec un agent, des centaines de requêtes, les 50 requêtes par jour d'OpenRouter ou les 30 jours d'AMD ne suffisent pas : on combine plusieurs offres gratuites, ou un abonnement comme Go prend son sens. Si c'est la vitesse qui compte, Groq : un agent qui attend moins à chaque tour finit plus vite. Et pour du code qui ne doit pas sortir, aucun de ces fournisseurs : un modèle qui tourne sur votre propre machine, derrière le même proxy.
+Pour apprendre et expérimenter, les offres gratuites (NVIDIA, AMD, OpenRouter `:free`, Groq, Mistral) suffisent, à condition d'accepter leurs limites et de lire leurs conditions sur les données. Sur une session de travail longue, des centaines de requêtes, les 50 requêtes par jour d'OpenRouter et les 30 jours d'AMD ne tiennent pas : il faut combiner plusieurs offres gratuites, ou prendre un abonnement comme Go. Si c'est la vitesse qui compte, Groq, parce qu'un agent qui attend moins à chaque tour finit plus vite. Pour du code qui ne doit pas sortir, aucun de ces fournisseurs : un modèle sur votre propre machine, derrière le même proxy.
 
-Changer d'avis, de toute façon, ne coûte qu'un changement de nom de modèle.
+Changer d'avis ne coûte de toute façon qu'un changement de nom de modèle.
 :::
 
 ## Le tableau de bord
@@ -533,7 +554,7 @@ Changer d'avis, de toute façon, ne coûte qu'un changement de nom de modèle.
 llm-proxy a sa propre interface web. Ouvrez [http://localhost:8000/ui](http://localhost:8000/ui) dans votre navigateur.
 
 ::: details Comment les captures de cette partie ont-elles été faites ?
-Pour ne pas consommer de quota, elles ont été prises avec des backends simulés, qui imitent les catalogues de NVIDIA, d'AMD, d'OpenCode Go et d'OpenRouter et répondent par une phrase écrite à l'avance (ou « OK »). Le proxy, son interface, la configuration, les requêtes d'OpenCode et de curl et les compteurs sont réels. Les chiffres de votre tableau de bord seront donc différents, mais pas les ordres de grandeur.
+Pour ne pas consommer de quota, elles ont été prises avec des backends simulés, qui imitent les catalogues de NVIDIA, d'AMD, d'OpenCode Go et d'OpenRouter et répondent par une phrase écrite à l'avance (ou « OK »). Le proxy, son interface, la configuration, les requêtes d'OpenCode et de curl et les compteurs sont réels. Les captures de la configuration viennent d'un proxy déclaré avec les vraies adresses des fournisseurs, mais coupé du réseau. Les chiffres de votre tableau de bord seront donc différents, mais pas les ordres de grandeur.
 :::
 
 ### Se connecter
@@ -542,13 +563,13 @@ La page demande une clé : donnez celle du proxy (la valeur de `PROXY_API_KEY`).
 
 ![La page de connexion de llm-proxy : un champ « Clé du proxy » et un bouton « Entrer », avec l'explication que la clé reste dans un cookie de ce navigateur, illisible par la page, et que l'on ne verra que ses propres statistiques et conversations](./res/proxy_ui_connexion.png)
 
-La clé n'est jamais mise dans l'adresse de la page : elle est vérifiée une fois, puis le navigateur garde une session qui n'en contient qu'un condensé. Et chaque clé ne voit que ses statistiques : c'est ce qui permet de donner une clé à chacun sans montrer la consommation des autres.
+La clé n'apparaît jamais dans l'adresse de la page. Elle est vérifiée une fois, puis le navigateur garde une session qui n'en contient qu'un condensé. Chaque clé ne voit que ses propres statistiques, ce qui permet d'en donner une à chacun sans dévoiler la consommation des autres.
 
 ### Les statistiques
 
 Après quelques requêtes avec OpenCode et curl, la vue **Statistiques** ressemble à ceci :
 
-![Le tableau de bord de llm-proxy, vue Statistiques : 34 requêtes, 50 134 tokens (50 066 en entrée, 68 en sortie), 8 modèles actifs répartis entre amd (12 requêtes), go (12), nvidia (2) et openrouter (8), 0 erreur ; le graphique du trafic empilé par modèle, la répartition des tokens, et le tableau par modèle : amd/DeepSeek-V4.1-Flash, 6 requêtes faites avec curl, 39 tokens en moyenne ; amd/Gemma-4-31B-IT, 4 requêtes d'OpenCode, 2 974 tokens en moyenne ; go/glm-5.3-flash, go/kimi-k3, nvidia/nvidia/nemotron-3.5-lightning-30b-a3b et les modèles openrouter/…:free](./res/proxy_tableau_de_bord.png)
+![Le tableau de bord de llm-proxy, vue Statistiques : 37 requêtes, 91 140 tokens (91 103 en entrée, 37 en sortie), 8 modèles actifs répartis entre amd (14 requêtes), go (12), nvidia (3) et openrouter (8), 0 erreur ; le graphique du trafic empilé par modèle, la répartition des tokens, et le tableau par modèle : amd/DeepSeek-V4.1-Flash, 6 requêtes faites avec curl, 19 tokens en moyenne ; amd/Gemma-4-31B-IT, 8 requêtes d'OpenCode, 5 557 tokens en moyenne ; go/glm-5.3-flash, go/kimi-k3, nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (5 563 en moyenne, OpenCode), nvidia/qwen/qwen3.8-coder et les modèles openrouter/…:free (19 en moyenne, curl). En bas du menu, les icônes Statistiques, Usage, Configuration et thème](./res/proxy_tableau_de_bord.png)
 
 Je vous laisse observer le tableau **Par modèle**, puis répondre :
 
@@ -557,10 +578,16 @@ Je vous laisse observer le tableau **Par modèle**, puis répondre :
 3. Avec 20 requêtes par minute chez AMD, combien de tours de boucle un agent peut-il faire par minute ? Est-ce que ça suffit pour la tâche du [TP sur l'utilisation](./utilisation.md) ? Et avec les 50 requêtes par jour d'OpenRouter ?
 
 ::: details Voir les réponses
-1. Autour de 3 000 tokens d'entrée par requête dans notre capture (`Moy./req` de `amd/Gemma-4-31B-IT`, que seul OpenCode a utilisé), contre une quarantaine pour curl (`amd/DeepSeek-V4.1-Flash`).
+1. Autour de 5 500 tokens d'entrée par requête dans notre capture (`Moy./req` de `amd/Gemma-4-31B-IT`, que seul OpenCode a utilisé), contre une vingtaine pour curl (`amd/DeepSeek-V4.1-Flash`).
 2. OpenCode envoie, à chaque requête, son prompt système et la description de ses outils, avant même votre question : c'est [ce qu'un agent envoie vraiment](./principe.md#ce-qu-un-agent-envoie-vraiment), vu dans le TP sur le principe.
-3. 20 tours de boucle par minute au maximum, une lecture de fichier ou un lancement de tests par tour. Pour une tâche qui demande 30 à 50 tours, comptez plusieurs minutes, et des erreurs `429` si l'agent va plus vite que la limite. Le proxy relaie ces erreurs ; c'est l'agent qui attend et réessaie. Avec 50 requêtes par jour, une seule tâche de ce genre épuise la journée.
+3. 20 tours de boucle par minute au maximum, une lecture de fichier ou un lancement de tests par tour. Pour une tâche qui demande 30 à 50 tours, comptez plusieurs minutes, et des erreurs `429` si l'agent va plus vite que la limite. Dans notre configuration, le proxy relaie ces erreurs et c'est l'agent qui attend et réessaie ; avec des [quotas déclarés](#respecter-les-limites-des-fournisseurs), c'est le proxy qui fait attendre la requête. Avec 50 requêtes par jour, une seule tâche de ce genre épuise la journée.
 :::
+
+### L'usage
+
+La vue **Usage**, à côté de Statistiques (les icônes en bas du menu), résume la consommation de la clé connectée : sa part du partage équitable, s'il est réglé, en jauge, ses tokens des sept derniers jours et, par modèle, l'entrée, l'entrée servie depuis le cache et la sortie. Elle se met à jour seule toutes les 30 secondes.
+
+![La vue Usage et limites : la part équitable utilisée à 46 % ; les 7 derniers jours, dont aujourd'hui 91 140 tokens et 37 requêtes ; le tableau par modèle avec l'entrée, le cache et la sortie, amd/Gemma-4-31B-IT en tête avec 44 444 tokens d'entrée](./res/proxy_ui_usage.png)
 
 ### Le chat
 
@@ -573,7 +600,7 @@ chat = true
 
 puis `docker compose restart albert-proxy`. Choisissez un modèle en haut, et posez votre question :
 
-![Le chat de llm-proxy : en haut, le modèle Gemma-4-31B-IT choisi dans la liste ; la question « Bonjour ! Qui es-tu, et par où est passée ma question ? » ; la réponse, sous laquelle s'affichent le modèle amd/Gemma-4-31B-IT, 44 tokens en entrée et 2 en sortie, la durée (0,3 s) et les boutons Copier, Écouter et Régénérer ; à gauche, la conversation dans la liste des conversations](./res/proxy_ui_chat.png)
+![Le chat de llm-proxy : en haut, le modèle Gemma-4-31B-IT choisi dans la liste, suivi des boutons Incognito, Terminal et Réglages ; la question « Bonjour ! Qui es-tu, et par où est passée ma question ? » ; la réponse, sous laquelle s'affichent le modèle amd/Gemma-4-31B-IT, 3 485 tokens en entrée et 52 en sortie, la durée (0,7 s) et les boutons Copier, Écouter et Régénérer ; en bas, le champ du message, les outils (5) et le niveau de réflexion ; à gauche, la conversation dans la liste des conversations](./res/proxy_ui_chat.png)
 
 Sous chaque réponse, le chat affiche le modèle, les tokens consommés et la durée : de quoi comparer les fournisseurs sur une même question. Les conversations sont gardées par le proxy, dans `data/`, sauf en mode **Incognito**.
 
@@ -585,14 +612,14 @@ Contrairement aux requêtes de vos agents, dont le proxy ne garde que des compte
 
 L'onglet **Configuration → Proxy** présente toute la configuration en vigueur, section par section. Par exemple, les fournisseurs déclarés (quatre dans notre capture) :
 
-![Configuration, onglet Proxy, section Backends : quatre backends, chacun avec son nom (le préfixe) et son adresse : nvidia sur https://integrate.api.nvidia.com, amd sur https://api.tokenlab.amd.com, go sur https://opencode.ai/inference/go/openai, openrouter sur https://openrouter.ai/api ; pour chacun, les cases « clé d'API » et « partage équitable » sont cochées ; un bouton « Ajouter un backend »](./res/proxy_ui_backends.png)
+![Configuration, onglet Proxy, section Backends : quatre backends, chacun avec son nom (le préfixe) et son adresse : nvidia sur https://integrate.api.nvidia.com, amd sur https://api.tokenlab.amd.com, go sur https://opencode.ai/inference/go/openai, openrouter sur https://openrouter.ai/api ; pour chacun, le protocole OpenAI et les cases « clé d'API » et « partage équitable » cochées, la case « quotas » cochée pour amd seulement ; en bas, un bouton « Ajouter un backend » et une liste « Ajouter un fournisseur connu… »](./res/proxy_ui_backends.png)
 
 Et la section **.env** liste les variables que votre configuration attend, sans jamais afficher leur valeur :
 
 ![Configuration, onglet Proxy, section .env : « Les secrets que le TOML référence par ${VAR} : à côté du docker-compose.yml, jamais dans le dépôt » ; la liste PROXY_API_KEY, NVIDIA_API_KEY, AMD_API_KEY, OPENCODE_GO_API_KEY et OPENROUTER_API_KEY, toutes sans valeur](./res/proxy_ui_env.png)
 
 ::: tip Que se passe-t-il derrière ?
-Cette page n'écrit rien sur le proxy : elle part de la configuration en vigueur, vous laisse la modifier, la vérifier (bouton **Vérifier**, qui détecte une faute de frappe dans un nom de réglage), puis télécharger le nouveau `config.toml`. C'est à vous de remplacer `data/config.toml` et de redémarrer. Un choix de sécurité : une page web capable de réécrire la configuration d'un serveur serait une belle cible.
+Cette page n'écrit rien sur le proxy. Elle part de la configuration en vigueur, vous laisse la modifier, la vérifier (bouton **Vérifier**, qui détecte une faute de frappe dans un nom de réglage), puis télécharger le nouveau `config.toml`, et il ne reste qu'à remplacer `data/config.toml` et redémarrer. Une page web capable de réécrire la configuration d'un serveur serait une cible intéressante, c'est pour ça que le proxy s'en abstient.
 :::
 
 ## Pour aller plus loin
@@ -610,7 +637,7 @@ Chaque clé a ses propres statistiques dans le tableau de bord, et retirer la cl
 
 Dans le tableau de bord, la section **Accès** de **Configuration → Proxy** fait la même chose : **Ajouter une clé** donne une ligne de plus (le nom de la variable, la valeur restant dans le `.env`), puis **Télécharger config.toml**.
 
-![Configuration, onglet Proxy, section Accès : « Une clé par personne : chacune a ses statistiques, sa mémoire, ses conversations », une ligne PROXY_API_KEY dont la valeur reste dans le .env, et un bouton « Ajouter une clé » ; au-dessus, le rappel que rien n'est écrit sur le proxy : il faut télécharger le fichier, remplacer data/config.toml sur l'hôte, puis redémarrer](./res/proxy_ui_acces.png)
+![Configuration, onglet Proxy, section Accès : « Une clé par personne : chacune a ses statistiques, sa mémoire, ses conversations », une ligne PROXY_API_KEY dont la valeur reste dans le .env, et un bouton « Ajouter une clé » ; au-dessus, la barre Réinitialiser, Vérifier, Recharger, Copier et Télécharger config.toml](./res/proxy_ui_acces.png)
 
 Mais vous partagez alors vos limites : 20 requêtes par minute chez AMD pour deux agents. Pour qu'un agent qui boucle ne prenne pas tout, réglez le [partage équitable](./limites.md#cout-et-quotas) vu dans le TP sur les limites (la brique 4, « la porte »), comme sur le proxy de la classe :
 
@@ -628,13 +655,35 @@ Voir [la documentation du partage équitable](https://github.com/c4software/llm-
 Votre clé NVIDIA ou AMD est attachée à votre compte : c'est vous qui répondez de ce qui passe par elle. Avant de la partager, même à travers un proxy, lisez les conditions d'utilisation du fournisseur. Et ne publiez jamais votre proxy sur Internet : un proxy ouvert, ou mal protégé, c'est une clé offerte à tout le monde.
 :::
 
+### Respecter les limites des fournisseurs
+
+Sans réglage, le proxy envoie chaque requête tout de suite : au-delà de 20 requêtes par minute, AMD répond `429` et c'est à l'agent de réessayer. Avec `quotas = true`, le proxy tient les compteurs lui-même (fenêtres d'une minute et d'un jour) et fait attendre une requête qui dépasserait la limite, au lieu de la laisser se faire refuser. C'est de nouveau la porte, la brique 4.
+
+Les limites se déclarent par règles, dans la table du fournisseur :
+
+```toml
+[backends.amd]
+url = "https://api.tokenlab.amd.com"
+api_key = "${AMD_API_KEY}"
+quotas = true
+
+# Tous les modèles AMD partagent ce compteur.
+[[backends.amd.limits]]
+models = ["*"]
+rpm = 20       # requêtes par minute ; aussi tpm, rpd, tpd (tokens, par jour)
+```
+
+Le proxy n'utilise que 90 % de chaque limite, par prudence (`[quotas].margin`). Groq et Mistral annoncent leurs limites dans les en-têtes de leurs réponses : avec `quotas = true`, le proxy les lit et s'y tient, sans règle à écrire. Une requête qui attendrait plus de 15 minutes (quota du jour épuisé) reçoit finalement un `429` du proxy.
+
+Au démarrage, le journal l'indique (`quotas (limiteur)` au lieu de `sans quota, contacté à la demande`), et **Configuration → Quotas** montre où en est chaque compteur. Voir [la documentation des quotas](https://github.com/c4software/llm-proxy/blob/master/docs/configuration.md#quotas).
+
 ### Les autres agents
 
 Le proxy parle aussi l'API Anthropic (Claude Code) et l'API Responses (Codex), en les traduisant. Elles sont désactivées dans notre configuration minimale : voir `[anthropic]` et `[responses]` dans `data/config.example.toml`. L'onglet **Configuration → Clients** du tableau de bord génère ensuite la configuration de Claude Code, de Codex ou de pi.
 
 ## Générer sa configuration
 
-Vous avez écrit chaque fichier à la main, et c'est ce qu'il fallait faire une fois pour comprendre qui lit quoi. Pour une nouvelle installation, le proxy les génère lui-même : démarré sans `data/config.toml`, il n'ouvre pas son API (elle répond `503 setup_required`) et son tableau de bord, sur [http://localhost:8000/ui](http://localhost:8000/ui), affiche une page d'installation.
+Vous avez écrit chaque fichier à la main, il le fallait une fois pour savoir qui lit quoi. Pour une nouvelle installation, le proxy s'en charge : démarré sans `data/config.toml`, il n'ouvre pas son API (elle répond `503 setup_required`) et son tableau de bord, sur [http://localhost:8000/ui](http://localhost:8000/ui), affiche une page d'installation.
 
 Pour l'essayer sur votre installation, mettez votre configuration de côté, puis redémarrez :
 
@@ -645,13 +694,13 @@ docker compose up -d --force-recreate albert-proxy
 
 Cochez vos fournisseurs et vos options : la page écrit le `.env`, `data/config.toml` et le `docker-compose.override.yml`, avec *Copier* et *Télécharger*. Posez-les, complétez les clés des fournisseurs dans le `.env`, puis `docker compose up -d`.
 
-La page ne fait rien que vous n'ayez vu dans ce TP. Quelques remarques :
+La page ne fait rien que vous n'ayez vu dans ce TP. Notez seulement que :
 
 - la clé du proxy (et celle du binôme, `PROXY_API_KEY_2`) est tirée au hasard par votre navigateur ; rien n'est envoyé au proxy ni écrit par lui ;
 - le `.env` liste les variables de chaque fournisseur coché, mais sans leur valeur : vos clés NVIDIA, AMD… ne doivent pas transiter par une page web, même celle-ci ;
 - chaque variable du `.env` que le `docker-compose.yml` ne transmet pas apparaît dans l'override : c'est le piège de [la transmission au conteneur](#transmettre-les-cles-au-conteneur), réglé d'avance ;
 - avec Claude Code et Codex, toutes les demandes de Claude Code (qui envoie des noms de modèles Claude) partent vers le modèle par défaut, grâce à `default` dans `[anthropic.model_map]` ;
-- `opencode.json` n'y est pas : une fois le proxy configuré, **Configuration → Clients** le génère d'après les modèles réellement servis.
+- la configuration d'OpenCode n'y est pas : une fois le proxy configuré, **Configuration → Clients** donne le plugin `llm-proxy.ts`, qui lit les modèles réellement servis.
 
 Le proxy configuré, **Configuration → Proxy** fait la même chose sur votre configuration : *Ajouter un fournisseur connu* dans la section Backends, puis les sections `.env` et **Override Docker**.
 
@@ -681,7 +730,7 @@ Pensez aussi à révoquer vos clés NVIDIA et AMD sur leurs sites quand vous n'e
 Dans ce TP bonus, vous avez changé de côté :
 
 - un proxy met plusieurs fournisseurs derrière une seule adresse (NVIDIA, AMD, OpenRouter, Groq, Mistral, OpenCode Go…), et le préfixe du modèle choisit lequel ;
-- chaque requête traverse les mêmes briques, authentification, surface, routage, porte, relais, puis le robinet qui compte les tokens : une erreur se lit en cherchant la brique qui l'a produite ;
+- chaque requête traverse les mêmes briques, authentification, surface, routage, porte, relais, puis le robinet qui compte les tokens. Pour lire une erreur, cherchez la brique qui l'a produite ;
 - chaque offre a ses limites (requêtes par minute, par jour, durée, budget) et ses conditions sur vos données, à comparer avant de choisir ;
 - les clés des fournisseurs restent dans un `.env` ignoré par Git, la configuration ne contient que des `${VAR}`, et une variable n'entre dans un conteneur que si le service la demande ;
 - un proxy sans `api_keys` est ouvert à tous : c'est la première ligne à écrire ;
@@ -689,6 +738,6 @@ Dans ce TP bonus, vous avez changé de côté :
 - le tableau de bord donne les statistiques de chaque clé, un chat pour essayer les modèles, et la configuration complète, sans jamais l'écrire lui-même ;
 - c'est là aussi qu'on voit ce que coûte un agent : des milliers de tokens par tour, avant même votre question.
 
-C'est, en plus grand (comptes, une clé par étudiant, partage équitable), ce que fait le proxy de la classe. Vous savez maintenant ce que voit son administrateur, et ce qu'il ne voit pas : relisez [ce que le proxy ne protège pas](./limites.md#vos-donnees-partent-chez-un-tiers) avec ce nouvel œil.
+Le proxy de la classe fait la même chose, à une autre échelle (des comptes, une clé par étudiant, du partage équitable). Vous savez désormais ce que son administrateur peut voir et ce qu'il ne voit pas, relisez [ce que le proxy ne protège pas](./limites.md#vos-donnees-partent-chez-un-tiers) là-dessus.
 
 👋 Si vous avez des questions, n'hésitez pas.

@@ -8,9 +8,9 @@ description: "Le développement agentique, le principe : ce qu'est un agent de c
 [[toc]]
 :::
 
-Vous avez probablement déjà posé une question de code à ChatGPT, au Chat de Mistral ou à Claude, puis recopié la réponse dans votre éditeur. Ça fonctionne, mais les allers-retours, c'est vous qui les faites. Depuis 2025, une autre manière de travailler s'est installée chez les développeurs : l'**agent de code**. On ne lui demande plus un bout de code, on lui confie une tâche (« ajoute les codes promo au panier, avec les tests »), et c'est lui qui ouvre les fichiers, les modifie, lance les tests et recommence jusqu'à ce que ce soit fini.
+Vous avez probablement déjà posé une question de code à ChatGPT, au Chat de Mistral ou à Claude, puis recopié la réponse dans votre éditeur, en gérant vous-même les allers-retours. Depuis 2025, une autre manière de travailler s'est installée chez les développeurs : l'**agent de code**. On ne lui demande plus un bout de code, on lui confie une tâche (« ajoute les codes promo au panier, avec les tests »), et c'est lui qui ouvre les fichiers, les modifie, lance les tests et recommence jusqu'à ce que ce soit fini.
 
-Cette série de trois TP fait le tour du sujet :
+La série occupe trois TP :
 
 1. **le principe** (ce TP) : ce qu'est un agent, de quoi il est fait, et ce qui circule réellement entre lui et le modèle ;
 2. [l'utilisation](./utilisation.md) : installer un agent, le brancher sur un modèle gratuit, et le faire travailler sur un vrai petit projet avec une méthode ;
@@ -18,7 +18,7 @@ Cette série de trois TP fait le tour du sujet :
 
 Les notions de la série sont aussi résumées dans [les slides du cours](/cours/agentic.md).
 
-Il n'y aura pas d'installation ici : on démonte la machine pour voir comment elle tourne. Ça vous servira la prochaine fois qu'un agent fera un truc surprenant, parce que ça arrivera.
+Il n'y aura pas d'installation ici, on regarde seulement comment un agent fonctionne à l'intérieur. Ça vous servira la prochaine fois qu'un agent fera un truc surprenant, parce que ça arrivera.
 
 ::: tip Merci à AMD University
 Les modèles que nous utilisons dans cette série sont en partie mis gratuitement à disposition des étudiants par [AMD](https://www.amd.com/en/corporate/university-program.html), dans le cadre de son programme universitaire. Un grand merci à AMD University pour sa contribution à ce cours.
@@ -36,7 +36,7 @@ Les modèles que nous utilisons dans cette série sont en partie mis gratuitemen
 À la fin de ce TP vous saurez :
 
 - expliquer ce qu'est un agent de code : un modèle de langage dans une boucle ;
-- expliquer ce qu'est un **harness**, et pourquoi un chat et un agent peuvent utiliser exactement le même modèle ;
+- expliquer ce qu'est un **harness**, et pourquoi un chat et un agent peuvent utiliser le même modèle ;
 - faire la différence entre l'autocomplétion, un chat et un agent ;
 - nommer les briques d'un agent : le modèle, le contexte et sa fenêtre, les outils, les permissions, les fichiers d'instructions comme `AGENTS.md` ;
 - lire une requête et une réponse de l'API d'un modèle, et reconnaître un appel d'outil ;
@@ -56,14 +56,14 @@ Un **agent de code**, c'est un programme (OpenCode, Claude Code, Codex, pi…) q
 3. L'agent **exécute** l'outil, sur votre machine. Lire un fichier, en modifier un, lancer `npm test`…
 4. Il **lit le résultat**, l'ajoute au contexte, et on repart au point 1.
 
-La boucle s'arrête quand le modèle répond sans réclamer d'outil. Une petite tâche la fait tourner quelques fois. Une grosse, des dizaines.
+La boucle s'arrête quand le modèle répond sans réclamer d'outil. Une petite tâche la fait tourner quelques fois, une grosse des dizaines.
 
 Question :
 
 - Le modèle « sait-il » qu'il a modifié un fichier au tour précédent ? Comment ?
 
 ::: details Réponse
-Le modèle, lui, ne se souvient de rien : chaque appel repart de zéro. S'il « sait » qu'il a modifié un fichier, c'est uniquement parce que l'agent lui **renvoie tout l'historique** à chaque tour, sa demande de modification comprise, suivi du résultat de l'outil (« fichier modifié »). Toute la mémoire de l'agent tient dans ce texte renvoyé à chaque fois. Retenez-le bien, c'est la clé de la partie sur les tokens.
+Le modèle ne se souvient de rien, chaque appel repart de zéro. S'il « sait » qu'il a modifié un fichier, c'est uniquement parce que l'agent lui **renvoie tout l'historique** à chaque tour, sa demande de modification comprise, suivi du résultat de l'outil (« fichier modifié »). Toute la mémoire de l'agent tient dans ce texte renvoyé à chaque fois, et c'est ce qui explique les volumes de tokens de la fin du TP.
 :::
 
 ### Le modèle et le harness
@@ -73,15 +73,13 @@ Dans cette boucle, il y a deux pièces bien distinctes :
 - le **modèle**, qui tourne chez un fournisseur et ne fait que produire du texte ;
 - tout le reste, qui tourne sur votre machine, et qu'on appelle le **harness**.
 
-Le mot vient de l'anglais, le harnais, ce qui permet d'atteler un cheval et de diriger sa force. C'est le terme que vous retrouverez partout dans la documentation des agents. Le harness, c'est concrètement le programme que vous installez quand vous installez OpenCode ou Claude Code :
+Le mot vient de l'anglais : un harnais attelle le cheval et dirige sa force. Vous le retrouverez partout dans la documentation des agents, et il désigne le programme que vous installez quand vous installez OpenCode ou Claude Code :
 
 ![Le harness tourne sur votre machine : la boucle, le prompt système avec AGENTS.md, les outils décrits au modèle et exécutés sur place, les permissions, la gestion du contexte (historique, compaction) et l'interface (terminal, diffs, validations). Il lit, modifie et lance des commandes dans votre projet. Il parle au modèle, chez le fournisseur, par une API HTTP : il envoie le contexte et la liste des outils, il reçoit du texte ou un appel d'outil. Le modèle lit du texte et produit la suite, n'exécute rien et ne retient rien ; il est interchangeable](./res/principe_harness.svg)
 
-Le modèle apporte l'intelligence, si l'on peut dire : comprendre la demande, choisir le bon outil, écrire le code. Le harness apporte tout le reste, tout ce qui transforme cette intelligence en actions, la boucle, les consignes, les outils et leur exécution, les garde-fous, la gestion de la mémoire, l'affichage. Nous détaillons chacune de ces briques [un peu plus bas](#les-briques-d-un-agent).
+Le modèle apporte la partie intelligente, comprendre la demande, choisir le bon outil, écrire le code. Le harness apporte tout ce qui la transforme en actions : la boucle, les consignes, les outils et leur exécution, les garde-fous, la gestion de la mémoire, l'affichage. Nous détaillons chacune de ces briques [un peu plus bas](#les-briques-d-un-agent).
 
-Les deux se changent indépendamment.
-
-Changer de modèle tient dans une ligne de configuration : le même OpenCode peut travailler avec Qwen, Nemotron ou Claude. Changer de harness, c'est changer d'agent, et là les choses bougent vraiment. Avec le même modèle, OpenCode, Claude Code et Codex n'envoient pas les mêmes consignes, ne proposent pas les mêmes outils et ne compactent pas de la même façon. Leurs résultats non plus ne se ressemblent pas.
+Les deux se changent séparément. Changer de modèle tient dans une ligne de configuration, puisque le même OpenCode peut travailler avec Qwen, Nemotron ou Claude. Changer de harness, c'est changer d'agent, et l'écart se voit tout de suite. Avec le même modèle, OpenCode, Claude Code et Codex n'envoient pas les mêmes consignes, ne proposent pas les mêmes outils et ne compactent pas de la même façon ; leurs résultats non plus ne se ressemblent pas.
 
 Question :
 
@@ -93,43 +91,43 @@ Il mélange les deux pièces. Claude Code et OpenCode sont deux **harness**, ni 
 
 ## Autocomplétion, chat ou agent ?
 
-Les trois utilisent les mêmes modèles. Ce qui change, c'est qui agit, et ce que le modèle voit :
+Les trois s'appuient sur les mêmes modèles. Ce qui change, c'est qui agit, et ce que le modèle voit :
 
 ![Comparaison en trois colonnes. L'autocomplétion propose la suite de la ligne, voit le fichier ouvert, et c'est vous qui acceptez avec Tab. Le chat répond par du texte, ne voit que ce que vous collez, et c'est vous qui copiez, collez et lancez. L'agent lit, modifie et lance des commandes en boucle, voit le projet entier et la sortie de ses commandes, et c'est lui qui agit, avec vos permissions, pendant que vous relisez](./res/principe_trois_outils.svg)
 
-Avec un chat, c'est vous, la boucle. Vous copiez le code, vous le lancez, vous revenez avec le message d'erreur. Avec un agent, le programme fait ces allers-retours à votre place. Il va beaucoup plus vite, et en échange vous voyez beaucoup moins ce qui se passe. C'est exactement pourquoi il faut comprendre la mécanique.
+Avec un chat, la boucle, c'est vous. Vous copiez le code, vous le lancez, vous revenez avec le message d'erreur. Un agent fait ces allers-retours à votre place, ça va plus vite, mais on voit moins de choses passer, et il faut comprendre la mécanique pour cette raison.
 
 Question :
 
 - Vous demandez à un chat : « mon test `formatPrice` échoue, pourquoi ? ». Il ne peut répondre qu'à partir de ce que vous lui avez collé. Que ferait un agent avec la même phrase ?
 
 ::: details Réponse
-Il irait chercher lui-même ce qui lui manque. Lire le fichier de test, lire `src/panier.js`, lancer `npm test` pour récupérer l'erreur exacte, puis proposer la correction, ou la faire directement, et relancer les tests derrière. Plusieurs tours de boucle, sans que vous ayez rien copié du tout.
+Il irait chercher ce qui lui manque. Lire le fichier de test, lire `src/panier.js`, lancer `npm test` pour récupérer l'erreur exacte, puis proposer la correction, ou la faire directement, et relancer les tests derrière. Plusieurs tours de boucle, sans que vous ayez rien copié.
 :::
 
-Voici les deux déroulés côte à côte. Regardez qui apparaît le plus souvent dans chaque colonne :
+Les deux déroulés ci-dessous traitent la même phrase. Regardez qui apparaît le plus souvent dans chaque colonne :
 
 ![La même demande, « mon test formatPrice échoue, pourquoi ? », traitée de deux façons. Avec un chat, vous êtes la boucle : vous collez la question et le test, le chat demande src/panier.js, vous le copiez, il propose une correction, vous la recopiez et lancez npm test, vous collez la nouvelle erreur, et ainsi de suite ; le modèle ne voit que ce que vous collez. Avec un agent, le harness est la boucle : vous tapez la phrase une seule fois, puis le modèle demande read tests/panier.test.js, shell npm test (l'erreur exacte), read src/panier.js, edit src/panier.js, shell npm test (tout passe), et vous recevez une explication et un diff à relire](./res/principe_chat_agent.svg)
 
-Le modèle peut être strictement le même des deux côtés. Ce qui change, c'est ce qui l'entoure : dans le cas du chat, c'est vous qui jouez le rôle du harness, à la main.
+Le modèle peut être rigoureusement le même des deux côtés, et le résultat changer du tout au tout, parce que ce qui l'entoure change : dans le cas du chat, vous jouez le rôle du harness, à la main.
 
 Question :
 
 - ChatGPT, Le Chat ou Claude.ai savent aujourd'hui chercher sur le web, et même exécuter du code Python pour faire un calcul ou un graphique. Ce sont donc des agents ?
 
 ::: details Réponse
-Une application de chat a elle aussi un harness : un prompt système, l'historique de la discussion renvoyé à chaque message, et parfois quelques outils, la recherche web, l'exécution de code. La frontière est donc moins nette qu'elle n'en a l'air.
+Une application de chat a elle aussi un harness : un prompt système, l'historique de la discussion renvoyé à chaque message, et parfois quelques outils, la recherche web, l'exécution de code. La frontière est moins nette qu'elle n'en a l'air.
 
-Mais regardez **où** s'exécutent ces outils et **ce qu'ils peuvent atteindre**. Ils tournent sur les serveurs du fournisseur, dans un bac à sable jetable. Ils ne voient ni votre projet, ni votre terminal, ni votre base de données. Pour votre code, c'est toujours vous qui faites les allers-retours.
+Regardez surtout où s'exécutent ces outils et ce qu'ils peuvent atteindre. Ils tournent sur les serveurs du fournisseur, dans un bac à sable jetable. Ils ne voient ni votre projet, ni votre terminal, ni votre base de données, et pour votre code vous continuez à faire les allers-retours vous-même.
 
-Un agent de code, lui, a des outils qui agissent sur votre projet (lire, modifier, lancer les tests, utiliser Git), et une boucle qui tourne jusqu'à ce que la tâche soit finie. Certains agents tournent d'ailleurs dans le cloud, Codex dans le navigateur, Claude Code sur le web : ils clonent votre dépôt dans une machine distante, mais c'est bien le même principe, un harness avec des outils branchés sur votre projet.
+Un agent de code a des outils qui agissent sur votre projet (lire, modifier, lancer les tests, utiliser Git), et une boucle qui tourne jusqu'à ce que la tâche soit finie. Certains tournent d'ailleurs dans le cloud, Codex dans le navigateur, Claude Code sur le web : ils clonent votre dépôt dans une machine distante, mais c'est bien le même principe, un harness avec des outils branchés sur votre projet.
 
-Pour situer un outil d'IA, posez-vous trois questions : quels outils a-t-il ? Où s'exécutent-ils ? Qui fait tourner la boucle ?
+Pour situer un outil d'IA, demandez-vous quels outils il a, où ils s'exécutent, et qui fait tourner la boucle.
 :::
 
 ## Les harness du moment
 
-Il existe des dizaines de harness, et il en sort de nouveaux chaque mois. Ils se rangent en trois familles, selon l'endroit où vous les utilisez.
+Il existe des dizaines de harness, et il en sort de nouveaux chaque mois. On les range en trois familles selon l'endroit où vous les utilisez.
 
 ::: warning Relevé le 14 novembre 2026
 Ce paysage change très vite : des outils sont renommés, rachetés ou arrêtés en quelques mois. Par exemple, Gemini CLI a été remplacé par Antigravity CLI pour les comptes individuels le 18 juin 2026, Windsurf est devenu Devin Desktop le 2 juin 2026, et Roo Code a fermé en mai. Vérifiez sur le site de l'éditeur avant de vous lancer.
@@ -176,7 +174,7 @@ Vous confiez une tâche, souvent une issue GitHub, et l'agent travaille seul dan
 - **Devin** (Cognition) ;
 - **OpenHands**, ouvert, que l'on peut héberger soi-même.
 
-Beaucoup d'outils existent sous plusieurs formes : Claude Code, Codex et Copilot ont chacun une version terminal, une extension d'éditeur et une version cloud. C'est le même harness avec une autre interface.
+Beaucoup d'outils existent sous plusieurs formes. Claude Code, Codex et Copilot ont chacun une version terminal, une extension d'éditeur et une version cloud, mais c'est le même harness avec une autre interface.
 
 Questions :
 
@@ -184,25 +182,25 @@ Questions :
 - Quelle famille de harness vous laisse le moins voir ce qui se passe pendant le travail ?
 
 ::: details Réponse
-- OpenCode est ouvert : on peut lire son code et voir ce qu'il envoie au modèle. Et il est multi-fournisseurs, donc il se branche sur le proxy de la classe, sur des modèles gratuits (NVIDIA, AMD) ou sur un modèle local, sans abonnement. Les notions que vous y apprenez, la boucle, les outils, les permissions, `AGENTS.md`, se retrouvent à l'identique ailleurs.
+- OpenCode est ouvert, on peut lire son code et voir ce qu'il envoie au modèle, et comme il est multi-fournisseurs il se branche sur le proxy de la classe, sur des modèles gratuits (NVIDIA, AMD) ou sur un modèle local, sans abonnement. Les notions qu'on y apprend, la boucle, les outils, les permissions, `AGENTS.md`, se retrouvent à l'identique ailleurs.
 - Le cloud. L'agent travaille seul sur une machine distante et vous ne voyez que le résultat final, la pull request. C'est pratique, mais la relecture du diff devient votre seul contrôle.
 :::
 
 ## Les briques d'un agent
 
-Un agent, c'est un modèle et un harness. Voyons chaque brique en détail, le modèle d'abord, puis tout ce que le harness lui ajoute.
+Un agent, c'est un modèle et un harness. Voyons chaque brique en détail, le modèle d'abord, puis tout ce que le harness y ajoute.
 
 ### Le modèle
 
-C'est le cerveau, si vous préférez : il lit le contexte et produit la suite. Il tourne rarement sur votre machine, il faudrait pour ça une très grosse carte graphique, mais chez un **fournisseur** : OpenAI, Anthropic, Mistral, NVIDIA, AMD, ou le serveur de votre établissement. L'agent lui parle par une **API** HTTP, que nous verrons plus bas.
+C'est la pièce qui lit le contexte et produit la suite. Elle tourne rarement sur votre machine, il faudrait pour ça une très grosse carte graphique, mais chez un **fournisseur** : OpenAI, Anthropic, Mistral, NVIDIA, AMD, ou le serveur de votre établissement. L'agent lui parle par une **API** HTTP, que nous verrons plus bas.
 
 Un même agent peut donc utiliser des modèles très différents. Un modèle plus gros fait en général moins d'erreurs, mais il coûte plus cher et répond plus lentement.
 
 ### Le contexte et la fenêtre de contexte
 
-Le **contexte**, c'est tout le texte envoyé au modèle à un tour donné. Le modèle ne peut en lire qu'une quantité limitée, c'est sa **fenêtre de contexte**, mesurée en tokens, de 32 000 à plus d'un million selon les modèles.
+Le **contexte**, c'est tout le texte envoyé au modèle à un tour donné. Il ne peut en lire qu'une quantité limitée, c'est sa **fenêtre de contexte**, mesurée en tokens, de 32 000 à plus d'un million selon les modèles.
 
-Chaque fichier lu, chaque sortie de commande, chaque réponse s'ajoute au contexte. Une longue session finit donc par remplir la fenêtre, et l'agent doit alors **compacter** son contexte. Nous le verrons [un peu plus bas](#un-contexte-limite-la-compaction).
+Chaque fichier lu, chaque sortie de commande, chaque réponse s'ajoute au contexte. Une longue session finit donc par remplir la fenêtre et l'agent doit alors **compacter**. Nous le verrons [un peu plus bas](#un-contexte-limite-la-compaction).
 
 ### Les outils
 
@@ -225,11 +223,11 @@ Un **outil**, c'est une fonction que l'agent sait exécuter et qu'il décrit au 
 }
 ```
 
-OpenCode en déclare une douzaine : `read`, `edit`, `write`, `glob`, `grep`, `shell`, `webfetch`, `websearch`… Le modèle, lui, n'exécute jamais rien. Il demande un appel (« `read` avec `path` = `src/panier.js` ») et c'est l'agent qui l'exécute.
+OpenCode en déclare une douzaine : `read`, `edit`, `write`, `glob`, `grep`, `shell`, `webfetch`, `websearch`… Le modèle n'exécute jamais rien. Il demande un appel (« `read` avec `path` = `src/panier.js` ») et l'agent l'exécute.
 
 ### Les permissions
 
-Puisque c'est l'agent qui exécute, c'est aussi lui qui décide de ce qui est autorisé : lire oui, modifier sur demande, `git push` jamais. Ce sont les **permissions**. Chaque agent a les siennes, avec des valeurs par défaut plus ou moins prudentes.
+Puisque c'est l'agent qui exécute, c'est aussi lui qui décide de ce qui est autorisé, lire oui, modifier sur demande, `git push` jamais. Ce sont les **permissions**, et chaque agent a les siennes, avec des valeurs par défaut plus ou moins prudentes.
 
 ::: warning Lisez les réglages par défaut
 Dans OpenCode, la règle de base est « tout est autorisé », sauf la lecture des fichiers `.env` qui demande votre accord ([documentation des permissions](https://opencode.ai/docs/permissions/)). Ce que cela permet, et comment le restreindre, est démontré dans [le TP sur les limites](./limites.md#des-permissions-trop-larges).
@@ -261,7 +259,7 @@ Questions :
 
 ## Ce qui circule entre l'agent et le modèle
 
-Ouvrons le capot. Chaque tour de boucle est une requête HTTP vers l'API du fournisseur.
+Regardons ce qui part sur le réseau. Chaque tour de boucle est une requête HTTP vers l'API du fournisseur.
 
 ### Une requête, une réponse
 
@@ -301,7 +299,7 @@ L'agent lit alors le fichier, puis renvoie toute la conversation augmentée de d
 
 ### Trois API pour la même chose
 
-Vous en croiserez trois. Elles disent toutes la même chose, des messages, des outils, des appels d'outils, avec des noms différents :
+Vous en croiserez trois, qui disent toutes la même chose, des messages, des outils, des appels d'outils, mais avec des noms différents :
 
 | | OpenAI Chat Completions | Anthropic Messages | OpenAI Responses |
 |---|---|---|---|
@@ -315,7 +313,7 @@ Vous en croiserez trois. Elles disent toutes la même chose, des messages, des o
 
 Documentation officielle : [Chat Completions](https://platform.openai.com/docs/api-reference/chat), [Messages](https://docs.claude.com/en/api/messages), [Responses](https://platform.openai.com/docs/api-reference/responses).
 
-Voici la même demande, « lis `src/panier.js` » avec un outil `read`, et ce que rendent réellement les trois API. On a gardé uniquement l'appel d'outil :
+La même demande, « lis `src/panier.js` » avec un outil `read`, et ce que rendent les trois API. Seul l'appel d'outil est conservé ci-dessous :
 
 ```jsonc
 // Chat Completions
@@ -345,7 +343,7 @@ Nous l'avons vérifié en envoyant le même « Bonjour » par les trois API : le
 
 Question :
 
-- Codex parle l'API Responses. Le proxy de la classe la traduit vers des backends qui ne connaissent que Chat Completions. Avec OpenAI, l'API Responses peut garder la conversation côté serveur (`previous_response_id`) ; le proxy, lui, répond `400` : « ce proxy ne conserve rien, renvoyer l'historique dans `input` ». Pourquoi est-ce cohérent avec ce que vous savez du modèle ?
+- Codex parle l'API Responses. Le proxy de la classe la traduit vers des backends qui ne connaissent que Chat Completions. Avec OpenAI, l'API Responses peut garder la conversation côté serveur (`previous_response_id`) ; le proxy répond par contre `400` : « ce proxy ne conserve rien, renvoyer l'historique dans `input` ». Pourquoi est-ce cohérent avec ce que vous savez du modèle ?
 
 ::: details Réponse
 Le modèle n'a aucune mémoire, donc quelqu'un doit renvoyer tout l'historique à chaque tour. Soit c'est le serveur du fournisseur qui le garde et le recolle, c'est ce que fait OpenAI avec `previous_response_id`, soit c'est le client. Le proxy a fait le choix de ne rien stocker : c'est donc à l'agent de tout renvoyer, comme il le fait déjà avec Chat Completions.
@@ -353,7 +351,7 @@ Le modèle n'a aucune mémoire, donc quelqu'un doit renvoyer tout l'historique �
 
 ### À vous de jouer : faire tourner la boucle à la main
 
-Pour vraiment comprendre, rien ne vaut le fait de jouer soi-même le rôle de l'agent. Votre enseignant vous donne l'adresse du proxy, une clé et un nom de modèle. Ne les écrivez jamais en dur dans un fichier : mettez-les dans des variables d'environnement, le temps de la session.
+Rien ne vaut le fait de jouer soi-même le rôle de l'agent pour comprendre la mécanique. Votre enseignant vous donne l'adresse du proxy, une clé et un nom de modèle. Ne les écrivez jamais en dur dans un fichier : mettez-les dans des variables d'environnement, le temps de la session.
 
 ```bash
 export LLM_PROXY_URL="https://adresse-donnee-par-l-enseignant"
@@ -428,11 +426,11 @@ Questions :
 ::: details Réponse
 - Premier tour : `tool_calls`, le modèle attend le résultat d'un outil. Second tour : `stop`, il a répondu et la boucle est finie.
 - Au second tour, vous avez renvoyé toute la conversation plus le contenu de `src/panier.js`. Il y a beaucoup plus de texte en entrée, donc plus de tokens.
-- Le modèle n'a aucun moyen de le vérifier. Il croit ce que l'agent lui dit et répondra à partir de ce faux contenu sans sourciller. Le modèle fait entièrement confiance à ce qui entre dans son contexte. Gardez cette idée pour [les injections de prompt](./limites.md#les-injections-de-prompt).
+- Le modèle n'a aucun moyen de le vérifier. Il croit ce que l'agent lui dit et répondra à partir de ce faux contenu sans sourciller : il fait confiance à tout ce qui entre dans son contexte. C'est le mécanisme derrière [les injections de prompt](./limites.md#les-injections-de-prompt).
 :::
 
 ::: tip Point de contrôle
-Vous avez fait tourner deux tours de boucle à la main : un appel d'outil (`finish_reason` à `tool_calls`), le résultat renvoyé dans un message `tool`, puis une réponse finale (`finish_reason` à `stop`) qui explique ce que fait `subtotal`. Un agent ne fait rien d'autre, simplement beaucoup plus vite et des dizaines de fois de suite.
+Vous avez fait tourner deux tours de boucle à la main : un appel d'outil (`finish_reason` à `tool_calls`), le résultat renvoyé dans un message `tool`, puis une réponse finale (`finish_reason` à `stop`) qui explique ce que fait `subtotal`. Un agent fait la même chose, plus vite et des dizaines de fois de suite.
 
 Pas de clé, ou le proxy ne répond pas ? Pas de panique : lisez la suite, les exemples ci-dessus montrent des réponses réelles.
 :::
@@ -441,9 +439,9 @@ Pas de clé, ou le proxy ne répond pas ? Pas de panique : lisez la suite, les e
 
 ### Un token ?
 
-Un modèle ne lit pas des caractères mais des **tokens**, des morceaux de mots. « Bonjour » peut être un seul token, « anticonstitutionnellement » plusieurs. En moyenne, comptez environ 4 caractères par token, un peu moins en français qu'en anglais, et beaucoup moins pour du code plein de symboles.
+Un modèle ne lit pas des caractères mais des **tokens**, des morceaux de mots. « Bonjour » peut être un seul token, « anticonstitutionnellement » plusieurs. Comptez environ 4 caractères par token en moyenne, un peu moins en français qu'en anglais, et beaucoup moins pour du code plein de symboles.
 
-Tout se compte en tokens : la taille de la fenêtre de contexte, les limites de débit, et le prix. Et on distingue toujours deux sens :
+Tout se compte en tokens : la taille de la fenêtre de contexte, les limites de débit, et le prix. On distingue deux sens :
 
 - les tokens d'**entrée** (*input*, *prompt*) : tout ce qui est envoyé au modèle ;
 - les tokens de **sortie** (*output*, *completion*) : ce qu'il produit, plusieurs fois plus chers.
@@ -454,29 +452,29 @@ Nous avons mesuré ce qu'OpenCode 2.2.6 envoie au modèle quand on lui demande, 
 
 ![Trois barres empilées, une par tour. Tour 1 : les consignes de l'agent (environ 9 000 caractères) et la définition de 12 outils (environ 14 000 caractères), plus la demande de 114 caractères, soit environ 5 800 tokens. Tour 2 : la même chose plus l'appel de read et le contenu du fichier, environ 6 200 tokens. Tour 3 : en plus l'appel de shell et la sortie de npm test, environ 6 500 tokens. Le modèle ne retient rien d'un tour à l'autre : tout le début est renvoyé à chaque fois, soit environ 18 500 tokens d'entrée pour une demande de 114 caractères](./res/principe_contexte.svg)
 
-Ce qui frappe :
+Dans ce qui part au modèle, votre demande occupe une place minuscule et le volume ne cesse de croître :
 
-- votre demande pèse moins de 1 % du texte envoyé. L'essentiel, ce sont les consignes de l'agent et la description de ses outils ;
-- tout est renvoyé à chaque tour, trois tours c'est trois fois les 23 000 caractères de départ ;
-- le contexte ne fait que grossir au fil de la session.
+- elle pèse moins de 1 % du texte envoyé, l'essentiel étant formé des consignes de l'agent et de la description de ses outils ;
+- tout repart à chaque tour, donc trois tours, c'est trois fois les 23 000 caractères du départ ;
+- le contexte grossit au fil de la session.
 
 ::: tip Que se passe-t-il derrière ? Le cache
-Comme le début du contexte ne change pas d'un tour à l'autre, beaucoup de fournisseurs le gardent en **cache** et facturent ces tokens « déjà vus » bien moins cher. C'est pour ça que les agents évitent de modifier le début de la conversation. llm-proxy, lui, ne cache rien, mais il veille à ne pas casser le cache des serveurs qui sont derrière (il le mesure : colonne *Cache* de son tableau de bord).
+Comme le début du contexte ne change pas d'un tour à l'autre, beaucoup de fournisseurs le gardent en **cache** et facturent ces tokens « déjà vus » bien moins cher. C'est pour ça que les agents évitent de modifier le début de la conversation. llm-proxy ne cache rien de son côté, mais il veille à ne pas casser le cache des serveurs qui sont derrière (il le mesure : colonne *Cache* de son tableau de bord).
 :::
 
 ### Un contexte limité : la compaction
 
-Le contexte grossit à chaque tour, la fenêtre, elle, ne grandit pas. Que fait l'agent quand elle est presque pleine ? Il ne peut pas simplement couper le début, il perdrait la demande de départ et le modèle ne saurait plus ce qu'il est en train de faire.
+Le contexte grossit à chaque tour, pas la fenêtre. Quand elle est presque pleine, l'agent ne peut pas couper le début, il perdrait la demande de départ et le modèle ne saurait plus ce qu'il est en train de faire.
 
-Il **compacte**. Quand le contexte approche de la limite, et le seuil dépend de l'agent, il fait une pause dans la tâche et envoie au modèle une demande spéciale : « Résume cette conversation : le but, ce qui a été fait, les décisions prises, les fichiers modifiés, ce qu'il reste à faire. » Puis il repart de ce résumé, l'historique complet étant remplacé par le résumé et les tout derniers échanges. Les consignes de l'agent, la définition des outils et `AGENTS.md`, eux, sont toujours renvoyés tels quels.
+Il **compacte**. Le contexte approche-t-il de la limite (le seuil dépend de l'agent) qu'il fait une pause dans la tâche et envoie au modèle une demande spéciale : « Résume cette conversation : le but, ce qui a été fait, les décisions prises, les fichiers modifiés, ce qu'il reste à faire. » Puis il repart de ce résumé, l'historique complet étant remplacé par le résumé et les tout derniers échanges. Les consignes de l'agent, la définition des outils et `AGENTS.md` restent renvoyés tels quels.
 
 ![Deux barres sur une fenêtre de 32 768 tokens. Au tour 14, les consignes (environ 5 800 tokens) et un long historique de 13 tours (fichiers lus, sorties de commandes) atteignent environ 27 800 tokens et dépassent le seuil de compaction, ici 80 %. L'agent demande au modèle de résumer l'historique. Au tour 15, il ne reste que les consignes, le résumé et les derniers échanges, environ 9 300 tokens : de la place pour continuer. Ce qui n'est pas dans le résumé est perdu, comme le contenu exact des fichiers lus ou une consigne donnée en route](./res/principe_compaction.svg)
 
 #### Un exemple
 
-Reprenons la tâche du TP suivant : vous demandez à l'agent d'ajouter la livraison et les codes promo au panier de la Boutique BTS. En route, vous lui précisez deux choses : « les prix sont en centimes, pas en euros », puis « le seuil de 50 € de la livraison offerte se calcule **après** la remise ». L'agent lit `src/panier.js`, `src/catalogue.js`, la page, il lance les tests plusieurs fois, se trompe sur un arrondi, corrige… Treize tours plus tard, la fenêtre est presque pleine.
+Reprenons la tâche du TP suivant : vous demandez à l'agent d'ajouter la livraison et les codes promo au panier de la Boutique BTS. En route, vous lui précisez deux choses, « les prix sont en centimes, pas en euros », puis « le seuil de 50 € de la livraison offerte se calcule **après** la remise ». L'agent lit `src/panier.js`, `src/catalogue.js`, la page, il lance les tests plusieurs fois, se trompe sur un arrondi, corrige. Treize tours plus tard, la fenêtre est presque pleine.
 
-Voici le genre de résumé qu'il produit pour repartir :
+Le résumé qu'il produit pour repartir ressemble à ceci :
 
 ```text
 Objectif : livraison (4,90 €, offerte dès 50 €) et codes promo
@@ -487,7 +485,7 @@ Décisions : les montants restent en centimes (entiers).
 Reste à faire : champ « Code promo » sur la page, message pour un code inconnu.
 ```
 
-Comparez avec ce que vous aviez dit. « Les prix sont en centimes » a survécu, mais « le seuil se calcule après la remise » a disparu. Si l'agent retouche le calcul pour brancher la page, rien ne l'empêche de comparer le seuil au sous-total avant remise : un panier de 50,60 € avec `BTS10`, soit 45,54 € après remise, aurait alors la livraison offerte, à tort. Et le contenu exact des fichiers lus n'est plus dans le contexte. S'il en a besoin, il devra les relire, donc payer de nouveaux tokens.
+Comparez avec ce que vous aviez dit. « Les prix sont en centimes » a survécu, « le seuil se calcule après la remise » a disparu. Si l'agent retouche le calcul pour brancher la page, rien ne l'empêche de comparer le seuil au sous-total avant remise : un panier de 50,60 € avec `BTS10`, soit 45,54 € après remise, aurait alors la livraison offerte, à tort. Le contenu exact des fichiers lus n'est plus dans le contexte non plus, et s'il en a besoin, il devra les relire, donc payer de nouveaux tokens.
 
 Questions :
 
@@ -495,23 +493,23 @@ Questions :
 - Comment auriez-vous pu éviter de perdre la règle du seuil de livraison ?
 
 ::: details Réponse
-- Les premiers messages contiennent la demande de départ. Sans elle, le modèle ne saurait plus quel est le but. Un résumé, lui, garde l'essentiel de tout l'historique, début compris, en beaucoup moins de tokens.
+- Les premiers messages contiennent la demande de départ. Sans elle, le modèle ne saurait plus quel est le but, alors qu'un résumé garde l'essentiel de tout l'historique, début compris, en beaucoup moins de tokens.
 - En l'écrivant ailleurs que dans la conversation : dans `AGENTS.md` si c'est une règle du projet, puisqu'il est renvoyé à chaque tour et survit à toutes les compactions, ou dans un test, par exemple panier de 50,60 € avec `BTS10` et livraison à 4,90 €, qui échouera si l'agent l'oublie. Une règle qui compte ne doit pas vivre seulement dans le fil de la discussion.
 :::
 
-Un petit calcul : avec une fenêtre de 32 768 tokens, une compaction déclenchée à 80 % et un contexte de départ de 5 800 tokens, combien de fichiers de 2 000 tokens l'agent peut-il lire avant de devoir compacter ?
+Avec une fenêtre de 32 768 tokens, une compaction déclenchée à 80 % et un contexte de départ de 5 800 tokens, combien de fichiers de 2 000 tokens l'agent peut-il lire avant de devoir compacter ?
 
 ::: details Réponse
-80 % de 32 768, c'est environ 26 200 tokens. Il reste 26 200 - 5 800 = 20 400 tokens, soit 10 fichiers de 2 000 tokens, sans compter les sorties de commandes et les réponses du modèle qui consomment de la place eux aussi. Sur un vrai projet, c'est vite atteint. D'où l'intérêt des modèles à grande fenêtre, et surtout des sessions courtes.
+80 % de 32 768, c'est environ 26 200 tokens. Il reste 26 200 - 5 800 = 20 400 tokens, soit 10 fichiers de 2 000 tokens, sans compter les sorties de commandes et les réponses du modèle qui consomment de la place eux aussi. Sur un vrai projet, c'est vite atteint, d'où l'intérêt des modèles à grande fenêtre et des sessions courtes.
 :::
 
 ::: tip Les bons réflexes
-- **Une tâche, une session** : quand une tâche est terminée et commitée, ouvrez une nouvelle session plutôt que d'enchaîner dans la même.
+- **Une tâche, une session** : une tâche terminée et commitée, ouvrez une session neuve plutôt que d'enchaîner dans la même.
 - Ce qui doit durer va dans `AGENTS.md` ou dans les tests, pas dans le fil de la conversation.
-- La plupart des agents vous laissent aussi compacter à la main, au bon moment (par exemple la commande `/compact` de Claude Code, ou celle du chat de llm-proxy), et vous montrent le remplissage de la fenêtre : surveillez-le.
+- La plupart des agents vous laissent aussi compacter à la main, au bon moment (par exemple la commande `/compact` de Claude Code, ou celle du chat de llm-proxy), et affichent le remplissage de la fenêtre : surveillez-le.
 :::
 
-Les risques de la compaction, ces détails qui disparaissent sans prévenir, sont traités dans [le TP sur les limites](./limites.md#la-fenetre-de-contexte-sature).
+Les risques de la compaction, ces détails qui disparaissent du contexte sans que rien ne le signale, sont traités dans [le TP sur les limites](./limites.md#la-fenetre-de-contexte-sature).
 
 ### Ce que ça coûte
 
@@ -551,12 +549,12 @@ Questions de synthèse, à faire sans relire le TP :
 6. Avec le même modèle, quelle est la différence entre un chat et un agent ?
 
 ::: details Réponse
-1. L'agent, sur votre machine, ou dans votre dev-box. Le modèle, lui, a seulement demandé l'appel ; il ne voit que le résultat que l'agent lui renvoie.
+1. L'agent, sur votre machine, ou dans votre dev-box. Le modèle a seulement demandé l'appel ; il ne voit que le résultat que l'agent lui renvoie.
 2. Parce qu'il renvoie à chaque tour tout le contexte : ses consignes, la description de ses outils, l'historique, le contenu des fichiers lus et la sortie des commandes. Et une tâche demande souvent beaucoup de tours.
 3. `finish_reason` vaut `tool_calls`, et le message contient un tableau `tool_calls` avec le nom de l'outil et ses arguments en JSON.
 4. Les règles du projet que le modèle ne peut pas deviner : commandes, conventions, interdits. L'agent le recopie au début du contexte, à chaque tour.
 5. Tout ce qui entoure le modèle et tourne sur votre machine, le programme que vous installez (OpenCode, Claude Code…). On y trouve la boucle, le prompt système avec `AGENTS.md`, les outils et leur exécution, les permissions, la gestion du contexte, historique et compaction, et l'interface.
-6. Le harness. Avec un chat, le modèle ne voit que ce que vous collez et c'est vous qui faites la boucle, copier, lancer, revenir avec l'erreur. Avec un agent, le harness donne au modèle des outils qui agissent sur votre projet et fait tourner la boucle tout seul. Vous, vous relisez le résultat.
+6. Le harness. Avec un chat, le modèle ne voit que ce que vous collez et la boucle reste à votre charge, copier, lancer, revenir avec l'erreur. Avec un agent, le harness donne au modèle des outils qui agissent sur votre projet et fait tourner la boucle tout seul, il ne vous reste qu'à relire le résultat.
 :::
 
 ## Conclusion
@@ -571,6 +569,6 @@ Dans ce TP, vous avez vu que :
 - trois API se partagent le terrain (Chat Completions, Anthropic Messages, Responses), et un proxy comme llm-proxy peut les traduire ;
 - tout se paie en tokens. Un agent en consomme beaucoup.
 
-Place à la pratique ! Dans [le TP suivant](./utilisation.md), vous installez OpenCode, vous le branchez sur un modèle gratuit et vous lui faites ajouter une fonctionnalité à un vrai petit projet, en gardant la main à chaque étape.
+Le [TP suivant](./utilisation.md) passe à l'installation : vous mettez OpenCode en place, vous le branchez sur un modèle gratuit et vous lui faites ajouter une fonctionnalité à un vrai petit projet, en gardant la main à chaque étape.
 
 👋 Si vous avez des questions, n'hésitez pas.

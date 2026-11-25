@@ -8,11 +8,11 @@ description: "Le développement agentique, l'utilisation : installer OpenCode, l
 [[toc]]
 :::
 
-Dans [le TP précédent](./principe.md), vous avez démonté un agent : un modèle dans une boucle, des outils, un contexte qui grossit à chaque tour. Place à la pratique. Vous allez installer **OpenCode**, le brancher sur un modèle (gratuit, ou celui du proxy de la classe), puis lui confier une vraie tâche sur un petit projet : ajouter les frais de livraison et les codes promo à une boutique en ligne, avec les tests.
+Dans [le TP précédent](./principe.md), vous avez vu comment fonctionne un agent : un modèle dans une boucle, des outils, un contexte qui grossit à chaque tour. Cette fois, vous installez **OpenCode**, vous le branchez sur un modèle (gratuit, ou celui du proxy de la classe), et vous lui confiez une vraie tâche sur un petit projet : ajouter les frais de livraison et les codes promo à une boutique en ligne, avec les tests.
 
-OpenCode n'est qu'un harness parmi d'autres (voir [les harness du moment](./principe.md#les-harness-du-moment)). Nous l'avons choisi parce qu'il est libre et accepte n'importe quel fournisseur, mais la méthode de ce TP vaut pour tous, Claude Code, Codex ou Copilot compris.
+OpenCode est un harness parmi d'autres (voir [les harness du moment](./principe.md#les-harness-du-moment)). Nous l'avons choisi parce qu'il est libre et accepte n'importe quel fournisseur, mais la méthode vaut pour les autres, Claude Code, Codex ou Copilot compris.
 
-Le but, ce n'est pas que l'agent travaille à votre place. C'est d'apprendre à le piloter : lui donner une tâche précise, valider son plan, relire tout ce qu'il écrit, vérifier que ça marche, et rester capable d'expliquer chaque ligne.
+Il s'agit d'apprendre à piloter l'agent plutôt que de vous en remettre à lui : lui donner une tâche précise, valider son plan, relire tout ce qu'il écrit, vérifier que ça marche, et rester capable d'expliquer chaque ligne.
 
 ## Prérequis
 
@@ -41,7 +41,7 @@ Rien à installer : la dev-box fournit déjà cinq agents, `opencode`, `claude` 
 
 ### Ailleurs
 
-Sur votre machine (Linux, macOS ou WSL), deux façons au choix :
+Sur votre machine (Linux, macOS ou WSL) :
 
 ```bash
 # Le script officiel
@@ -62,14 +62,14 @@ opencode v2.2.6
 ```
 
 ::: warning OpenCode 1 ou OpenCode 2 ?
-OpenCode est passé à la version 2 à l'automne 2026, et le format de la configuration a changé (par exemple `providers` au lieu de `provider`, `permissions` au lieu de `permission`). Ce TP est écrit pour la version 2. Si `opencode --version` affiche `1.x`, mettez à jour (`opencode upgrade`) ; et quand vous cherchez de l'aide, vérifiez que la page concerne bien la V2 : la [documentation V2](https://opencode.ai/docs/) n'est pas la même que l'ancienne (`docs.opencode.ai`).
+OpenCode est passé à la version 2 à l'automne 2026, et le format de la configuration a changé (par exemple `providers` au lieu de `provider`, `permissions` au lieu de `permission`). Ce TP est écrit pour la version 2. Si `opencode --version` affiche `1.x`, mettez à jour (`opencode upgrade`) ; et, quand vous cherchez de l'aide, vérifiez que la page concerne bien la V2, car la [documentation V2](https://opencode.ai/docs/) n'est pas la même que l'ancienne (`docs.opencode.ai`).
 :::
 
 Créez un dossier vide, placez-vous dedans et lancez `opencode` :
 
 ![L'écran d'accueil d'OpenCode 2.2.6 dans un terminal : le logo, la zone de saisie « Ask anything… », en dessous l'agent (Build) et le modèle choisi, puis le dossier courant et les raccourcis shift+tab (agents) et ctrl+p (commandes)](./res/utilisation_opencode_accueil.png)
 
-Les commandes à connaître :
+Ces commandes reviennent souvent pendant le TP :
 
 | Commande ou touche | Effet |
 |---|---|
@@ -82,7 +82,7 @@ Les commandes à connaître :
 
 ## Brancher un modèle
 
-OpenCode ne fournit pas « son » modèle : il se branche sur un fournisseur. Voici les quatre que nous utilisons dans cette série :
+OpenCode ne distribue pas son propre modèle, il se branche sur un fournisseur. Nous en utilisons quatre dans cette série :
 
 ![OpenCode, à gauche, relié à quatre sources de modèles : les modèles gratuits d'OpenCode (rien à faire, aucun compte, pour une durée limitée), NVIDIA build.nvidia.com (un compte et une clé, par /connect ou la variable NVIDIA_API_KEY), AMD (accès donné par AMD, par opencode.json s'il est compatible OpenAI), et le llm-proxy de l'enseignant (opencode.json avec LLM_PROXY_URL et LLM_PROXY_API_KEY)](./res/utilisation_fournisseurs.svg)
 
@@ -107,7 +107,7 @@ opencode/nemotron-3.5-super-vl-free
 opencode/pulse-alpha-free
 ```
 
-Cette liste change souvent : ces modèles sont gratuits pour une durée limitée, le temps pour leurs éditeurs de recueillir des retours. Choisissez-en un avec `/models`, ou pour une seule demande :
+Cette liste change souvent, ces modèles restent gratuits le temps que leurs éditeurs recueillent des retours. Choisissez-en un avec `/models`, ou pour une seule demande :
 
 ```bash
 opencode run --model opencode/glm-5.3-flash-free "Réponds uniquement par le mot OK."
@@ -125,7 +125,7 @@ NVIDIA propose, sur [build.nvidia.com](https://build.nvidia.com/), un accès d'e
 2. faire vérifier votre compte : NVIDIA demande un numéro de téléphone pour activer l'accès à l'API ;
 3. générer une clé d'API (elle commence par `nvapi-`).
 
-Le point d'accès est compatible OpenAI : `https://integrate.api.nvidia.com/v1`. OpenCode connaît déjà NVIDIA : donnez-lui la clé par `/connect` (cherchez « NVIDIA »), ou par une variable d'environnement, puis choisissez un modèle :
+Le point d'accès est compatible OpenAI (`https://integrate.api.nvidia.com/v1`). OpenCode connaît déjà NVIDIA : donnez-lui la clé par `/connect` (cherchez « NVIDIA »), ou par une variable d'environnement, puis choisissez un modèle :
 
 ```bash
 export NVIDIA_API_KEY="nvapi-…"
@@ -145,7 +145,7 @@ nvidia/nvidia/nemotron-voicechat
 Pour coder, prenez un modèle de discussion, par exemple `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`. Les `content-safety` ou `safety-guard` servent à filtrer des contenus, pas à écrire du code.
 
 ::: warning Une limite de débit
-L'accès gratuit de NVIDIA est limité en nombre de requêtes par minute : la limite couramment constatée est de 40 requêtes par minute. NVIDIA ne publie pas de chiffre officiel : elle dépend du modèle et de la charge, et vous pouvez la voir sur la page du modèle une fois connecté. Un agent fait une requête par tour de boucle : nous verrons dans [le TP sur les limites](./limites.md#cout-et-quotas) que 40 par minute, c'est vite atteint.
+L'accès gratuit de NVIDIA bride le nombre de requêtes par minute, autour de 40 le plus souvent. NVIDIA ne publie pas de chiffre officiel, cela dépend du modèle et de la charge, et vous pouvez la voir sur la page du modèle une fois connecté. Comme un agent fait une requête par tour de boucle, nous verrons dans [le TP sur les limites](./limites.md#cout-et-quotas) que 40 par minute, c'est vite atteint.
 :::
 
 ### AMD
@@ -154,7 +154,7 @@ AMD soutient ce cours en mettant gratuitement des modèles à disposition des é
 
 Côté développeurs, le [programme AMD AI Developer](https://developer.amd.com/ai-developer-program/), gratuit et ouvert avec un compte AMD, donne accès à **Token Lab**, une API d'inférence sans carte bancaire : dans votre espace membre, **Member Perks**, puis **Cloud Credits**, puis **Token Lab**, où vous créez une clé (elle commence par `tl-`). Relevé le 14 novembre 2026 : 30 jours d'accès (prolongeables une fois de 15 jours), un budget de points (chaque million de tokens en coûte une fraction, selon le modèle) et 20 requêtes par minute ; ces conditions évoluent, vérifiez-les au moment de vous inscrire.
 
-Token Lab est compatible OpenAI (`https://api.tokenlab.amd.com/v1`, avec des modèles comme `Gemma-4-31B-IT`, `DeepSeek-V4.1-Flash` ou `Qwen3.8-27B`) : il se branche exactement comme le proxy de la classe, juste en dessous, avec vos propres variables (par exemple `AMD_BASE_URL` et `AMD_API_KEY`). Et pour réunir NVIDIA et AMD derrière une seule adresse, le [TP bonus](./proxy.md) vous fait monter votre propre proxy.
+Token Lab est compatible OpenAI (`https://api.tokenlab.amd.com/v1`, avec des modèles comme `Gemma-4-31B-IT`, `DeepSeek-V4.1-Flash` ou `Qwen3.8-27B`), donc il se branche comme le proxy de la classe, juste en dessous, avec vos propres variables (par exemple `AMD_BASE_URL` et `AMD_API_KEY`). Pour réunir NVIDIA et AMD derrière une seule adresse, le [TP bonus](./proxy.md) vous fait monter votre propre proxy.
 
 ### Le proxy de la classe
 
@@ -175,7 +175,7 @@ curl -s -H "Authorization: Bearer $LLM_PROXY_API_KEY" "$LLM_PROXY_URL/v1/models"
 
 ![Dans un terminal : echo $LLM_PROXY_URL affiche l'adresse du proxy ; curl sur /v1/models avec la clé affiche la liste des modèles préfixés par leur backend, par exemple nvidia/nvidia/nemotron-3.5-lightning-30b-a3b ou demo/agent-demo ; le même curl sans la clé renvoie une erreur invalid_api_key](./res/utilisation_proxy_models.png)
 
-Vous reconnaissez le préfixe de chaque modèle : c'est le nom du backend qui le sert. Sans la clé, le proxy refuse (`invalid_api_key`).
+Le préfixe de chaque modèle est le nom du backend qui le sert. Sans la clé, le proxy refuse (`invalid_api_key`).
 
 Ensuite, déclarez le proxy à OpenCode dans un fichier `opencode.json`, à la racine du projet (ou dans `~/.config/opencode/opencode.json` pour tous vos projets). Remplacez `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` par le modèle donné par votre enseignant, et la taille de contexte par la sienne :
 
@@ -203,7 +203,7 @@ Ensuite, déclarez le proxy à OpenCode dans un fichier `opencode.json`, à la r
 }
 ```
 
-`llmproxy` est le nom que vous donnez au fournisseur, donc le modèle s'écrit `llmproxy/<nom du modèle sur le proxy>`. La clé `package` dit à OpenCode de parler Chat Completions, l'API la plus répandue. `{env:LLM_PROXY_URL}` est remplacé au démarrage par la variable d'environnement, le fichier ne contient donc aucun secret et peut être commité. Enfin, `capabilities.tools` dit à OpenCode que le modèle sait appeler des outils : un modèle qui ne le sait pas est inutilisable par un agent.
+`llmproxy` est le nom que vous donnez au fournisseur, donc le modèle s'écrit `llmproxy/<nom du modèle sur le proxy>`. La clé `package` dit à OpenCode de parler Chat Completions, l'API la plus répandue. `{env:LLM_PROXY_URL}` est remplacé au démarrage par la variable d'environnement, le fichier ne contient donc aucun secret et peut être commité. Regardez aussi `capabilities.tools`, qui signale à OpenCode que le modèle sait appeler des outils : un modèle qui n'en appelle pas est inutilisable par un agent.
 
 Vérifiez qu'OpenCode a bien compris (la clé y est masquée) :
 
@@ -223,7 +223,7 @@ Le proxy compte vos requêtes et vos tokens. Dans la dev-box, `devbox agent usag
 :::
 
 ::: details Et côté proxy, comment NVIDIA est-il branché ?
-Pour votre culture : dans llm-proxy, chaque fournisseur est une table de `data/config.toml` dont le nom devient le préfixe des modèles (`[backends.nvidia]` donne `nvidia/…`). La clé NVIDIA reste sur le serveur, et c'est le proxy qui l'ajoute à chaque requête : vous n'en avez jamais besoin. Le [TP bonus](./proxy.md#les-briques-du-proxy) vous fait monter le vôtre, brique par brique.
+Pour votre culture : dans llm-proxy, chaque fournisseur est une table de `data/config.toml` dont le nom devient le préfixe des modèles (`[backends.nvidia]` donne `nvidia/…`). La clé NVIDIA reste sur le serveur et c'est le proxy qui l'ajoute à chaque requête, vous n'en avez jamais besoin. Le [TP bonus](./proxy.md#les-briques-du-proxy) vous fait monter le vôtre, brique par brique.
 :::
 
 ::: tip Point de contrôle
@@ -233,12 +233,12 @@ Avant de passer à la suite, vous devez avoir au moins un modèle qui répond. L
 opencode run --model <votre-modèle> "Réponds uniquement par le mot OK."
 ```
 
-et obtenez `OK`. Une erreur `401` : la clé est absente ou fausse (vérifiez `echo $LLM_PROXY_API_KEY`). Une erreur `429` : trop de requêtes, attendez une minute.
+et obtenez `OK`. Une erreur `401` veut dire que la clé est absente ou fausse (vérifiez `echo $LLM_PROXY_API_KEY`), une erreur `429` qu'il y a eu trop de requêtes : attendez une minute.
 :::
 
 ## Le projet : la Boutique BTS
 
-Votre terrain de jeu est une petite boutique en JavaScript, sans framework et sans dépendance : un catalogue, un panier, un sous-total, et des tests.
+Le projet de départ est une petite boutique en JavaScript, sans framework et sans dépendance : un catalogue, un panier, un sous-total, et des tests.
 
 [Téléchargez le projet de départ](/demo/agentic/bts-panier.zip), décompressez-le, puis :
 
@@ -268,13 +268,13 @@ Parce que c'est vous qui allez juger le travail de l'agent. Si vous ne savez pas
 
 ## La méthode
 
-Un agent va vite. Trop vite pour que vous suiviez si vous le laissez faire. La méthode qui suit vous garde aux commandes, et elle vaut pour tous les agents :
+Un agent va vite, trop vite pour que vous le suiviez si vous le laissez faire. Cette méthode vous garde aux commandes, et elle vaut pour tous les agents :
 
 ![La méthode en cinq étapes : 1. Décrire une tâche précise avec ses critères de réussite ; 2. Planifier, l'agent propose et vous validez ; 3. Relire le diff, ligne par ligne ; 4. Tester, avec npm test puis à la main ; 5. Commiter, un commit par étape avec un message écrit par vous. Deux retours en arrière : pas d'accord avec le diff, git restore et vous reformulez ; un test échoue, vous comprenez pourquoi avant de relancer l'agent](./res/utilisation_methode.svg)
 
 ### Un dépôt Git propre d'abord
 
-Git est votre filet de sécurité : quoi que fasse l'agent, vous pourrez voir exactement ce qu'il a changé, et revenir en arrière.
+Git est votre filet de sécurité : quoi que fasse l'agent, vous verrez ce qu'il a changé et vous pourrez revenir en arrière.
 
 ```bash
 git init
@@ -294,7 +294,7 @@ C'est à vous de jouer ! Écrivez un fichier `AGENTS.md` à la racine du projet.
 - comment vous voulez qu'il travaille (proposer un plan avant de modifier, par exemple).
 
 ::: tip Et /init ?
-OpenCode sait générer ce fichier tout seul (`/init`). Essayez-le **après** avoir écrit le vôtre, dans une copie, et comparez : qu'a-t-il trouvé que vous aviez oublié ? Qu'a-t-il ajouté d'inutile ? Gardez le meilleur des deux, et commitez-le.
+OpenCode sait générer ce fichier tout seul (`/init`). Essayez-le après avoir écrit le vôtre, dans une copie, et comparez : qu'a-t-il trouvé que vous aviez oublié ? Qu'a-t-il ajouté d'inutile ? Gardez le meilleur des deux, et commitez-le.
 :::
 
 ### Décrire la tâche
@@ -303,7 +303,7 @@ Voici la fonctionnalité à faire ajouter par l'agent :
 
 > **Livraison et codes promo.** La livraison coûte 4,90 € quand le sous-total est inférieur à 50 €, elle est offerte à partir de 50 €. Le client peut saisir un code promo : `BTS10` retire 10 % du sous-total, `LIVRAISON` offre la livraison. Un code inconnu affiche un message d'erreur. Le panier affiche le sous-total, la remise, la livraison et le total. Chaque règle est testée.
 
-Une bonne demande à un agent ressemble à une bonne demande à un collègue : le quoi, pas le comment, avec des critères pour savoir quand c'est fini. Commencez par passer en agent **Plan** (<kbd>Shift</kbd>+<kbd>Tab</kbd>) : il lit le code et propose, sans modifier les fichiers. Écrivez votre demande, en lui demandant explicitement un plan.
+Écrivez la demande comme vous l'écririez à un collègue : le quoi, pas le comment, et des critères pour savoir quand c'est fini. Commencez par passer en agent **Plan** (<kbd>Shift</kbd>+<kbd>Tab</kbd>), qui lit le code et propose sans modifier les fichiers, puis demandez explicitement un plan.
 
 Questions, avant de valider le plan :
 
@@ -311,7 +311,7 @@ Questions, avant de valider le plan :
 - La spécification ne dit pas tout. Par exemple : la livraison est-elle offerte quand le sous-total avant remise dépasse 50 €, ou après ? Le plan a-t-il tranché ? Est-ce le choix que vous voulez ?
 
 ::: details Réponse
-La spécification est ambiguë sur ce point, et c'est fréquent. Un agent tranche presque toujours sans le dire. Avec un panier à 50,60 € et le code `BTS10`, le sous-total après remise passe à 45,54 € : selon le choix, la livraison est offerte ou coûte 4,90 €. Aucun des deux n'est « faux » ; c'est une décision métier, qui revient au client (ou à vous), pas à l'agent. Précisez-la dans votre demande, et faites-la tester.
+La spécification est ambiguë sur ce point, et c'est fréquent. Un agent tranche presque toujours sans le dire. Avec un panier à 50,60 € et le code `BTS10`, le sous-total après remise passe à 45,54 € : selon le choix, la livraison est offerte ou coûte 4,90 €. Aucun des deux n'est faux, c'est une décision métier, qui revient au client (ou à vous), pas à l'agent. Précisez-la dans votre demande, et faites-la tester.
 :::
 
 Quand le plan vous convient, repassez en agent **Build** et demandez-lui de réaliser la première étape seulement.
@@ -319,12 +319,12 @@ Quand le plan vous convient, repassez en agent **Build** et demandez-lui de réa
 ![Une session OpenCode : la demande « Ajoute des codes promo au panier. Lis le code et propose-moi un plan avant de modifier quoi que ce soit. », puis l'agent qui lit un fichier (Explored: 1 read), lance npm test (6 tests, 0 échec), et propose un plan en trois points avant de demander « Je commence ? ». En bas à droite, la jauge du contexte : 6.6K (20%)](./res/utilisation_opencode_session.png)
 
 ::: tip Que montre cette capture ?
-Elle a été prise avec un modèle de démonstration au comportement écrit à l'avance (pour que la capture soit reproductible), branché sur OpenCode à travers llm-proxy. L'interface, les outils et la jauge sont réels : la lecture du fichier et `npm test` ont vraiment été exécutés. Remarquez la jauge en bas à droite : 6.6K (20 %), la part de la fenêtre de contexte déjà utilisée, après une seule demande.
+Elle a été prise avec un modèle de démonstration au comportement écrit à l'avance (pour que la capture soit reproductible), branché sur OpenCode à travers llm-proxy. L'interface, les outils et la jauge sont réels : la lecture du fichier et `npm test` ont vraiment été exécutés. La jauge en bas à droite affiche 6.6K (20 %), la part de la fenêtre de contexte déjà utilisée après une seule demande.
 :::
 
 ### Relire le diff
 
-L'agent a fini une étape ? Avant toute chose :
+Quand l'agent annonce une étape terminée, regardez d'abord l'état du dépôt :
 
 ```bash
 git status
@@ -339,7 +339,7 @@ Questions :
 - A-t-il ajouté une dépendance ?
 - Les montants sont-ils toujours des entiers en centimes ? Comment est arrondie la remise de 10 % sur 1 290 centimes ?
 
-Vous n'êtes pas d'accord ? Annulez et reformulez, plutôt que d'empiler les corrections :
+Si le diff ne vous convient pas, annulez et reformulez, plutôt que d'empiler les corrections :
 
 ```bash
 git restore .        # annule les modifications des fichiers suivis
@@ -354,11 +354,11 @@ Lancez les tests vous-même :
 npm test
 ```
 
-Ne vous contentez pas du « tous les tests passent » de l'agent : ouvrez les nouveaux tests et vérifiez qu'ils testent vraiment les règles de la spécification. Un test qui ne peut pas échouer ne prouve rien. Petite expérience : changez volontairement le prix de la livraison dans le code (`490` en `590`), relancez `npm test`. Un test doit devenir rouge. Sinon, il manque un test.
+Ne vous contentez pas du « tous les tests passent » de l'agent : ouvrez les nouveaux tests et vérifiez qu'ils portent bien sur les règles de la spécification. Petite expérience : changez volontairement le prix de la livraison dans le code (`490` en `590`), relancez `npm test`. Un test doit devenir rouge. Sinon, il en manque un.
 
 Puis testez à la main, dans la page (`npm start`) : ajoutez des produits, essayez `BTS10`, `bts10`, `LIVRAISON`, un code inconnu, un panier vide.
 
-Vous devez obtenir quelque chose qui ressemble à ceci (la présentation peut varier) :
+Voici à quoi cela devrait ressembler (la présentation peut varier) :
 
 ![La Boutique BTS après ajout de la fonctionnalité : sous le panier, un champ « Code promo » rempli avec BTS10, un bouton Appliquer et le message « −10 % sur le sous-total » ; puis le récapitulatif : sous-total 50,60 €, remise −5,06 €, livraison offerte, total 45,54 €](./res/utilisation_panier_apres.png)
 
@@ -367,7 +367,7 @@ Question :
 - Sur cette capture, la livraison est offerte alors que le total après remise (45,54 €) est sous 50 €. Est-ce un bug ?
 
 ::: details Réponse
-Ça dépend de la règle que vous avez choisie (voir la question sur le plan) : ici, la livraison est calculée sur le sous-total avant remise. Si c'est votre choix, il doit être écrit dans un test, avec un nom explicite, pour que personne ne le « corrige » par erreur. Si ce n'est pas votre choix, c'est un bug, et c'est exactement le genre d'erreur qu'un agent produit sans prévenir.
+Ça dépend de la règle que vous avez choisie (voir la question sur le plan) : ici, la livraison est calculée sur le sous-total avant remise. Si c'est votre choix, il doit être écrit dans un test, avec un nom explicite, pour que personne ne le « corrige » par erreur. Si ce n'est pas votre choix, c'est un bug, et c'est le genre d'erreur qu'un agent produit sans prévenir.
 :::
 
 ### Commiter
@@ -379,7 +379,7 @@ git add .
 git commit -m "Ajoute les frais de livraison"
 ```
 
-Le message de commit, c'est vous qui l'écrivez : il dit ce que vous avez validé. Puis on recommence avec l'étape suivante du plan (les codes promo), jusqu'au bout.
+Écrivez le message de commit vous-même, puisqu'il dit ce que vous avez validé. Puis recommencez avec l'étape suivante du plan (les codes promo), jusqu'au bout.
 
 ::: tip Point de contrôle
 À la fin de cette partie, vous avez :
@@ -396,7 +396,7 @@ Deuxième fonctionnalité, en appliquant la méthode seul, du début à la fin :
 
 > Dans le panier, chaque ligne a deux boutons **+** et **−** pour changer la quantité. La quantité d'un produit est limitée à 10 ; à 0, la ligne disparaît. Les règles sont testées.
 
-Quelques consignes :
+Quelques points à respecter :
 
 - commencez par une demande en agent **Plan**, et notez les questions que la spécification laisse ouvertes avant de valider ;
 - un commit par étape, aucun commit sans `git diff` relu ;
