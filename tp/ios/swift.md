@@ -106,7 +106,7 @@ Prenez le temps de lire ce fichier :
 | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` | La version affichée et le numéro de build | `versionName`, `versionCode` |
 
 ::: tip Que se passe-t-il derrière ?
-À chaque compilation, la dev-box lance XcodeGen, qui écrit le projet Xcode dans `build/devbox-ios/xcodegen` (jamais à côté de votre code). Puis `devbox ios xcode` le transforme en paquet Swift (`build/devbox-ios/xtool`), que xtool sait compiler sous Linux. Vous ne modifiez que `project.yml` et `Sources/` ; tout ce qui est dans `build/` est régénéré, ne le versionnez pas.
+À chaque compilation, la dev-box lance XcodeGen, qui écrit le projet Xcode (`Hello.xcodeproj`) à côté de `project.yml`, comme sur un Mac. Puis `devbox ios xcode` le transforme en paquet Swift (`build/devbox-ios/xtool`), que xtool sait compiler sous Linux, et supprime `Hello.xcodeproj` : votre dossier reste propre. Vous ne modifiez que `project.yml` et `Sources/` ; tout ce qui est dans `build/` est régénéré, ne le versionnez pas.
 :::
 
 ## Le code
