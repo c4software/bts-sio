@@ -436,7 +436,29 @@ Content-Type: application/json
 
 Votre première route fonctionne, mais elle ne parle pour l'instant qu'à Postman. Un client, lui, doit afficher les produits avec leur image. Nous allons donc démarrer la boutique : elle communiquera avec votre projet Laravel uniquement par l'API, et nous l'enrichirons à chaque nouvelle route.
 
-Vous avez déjà fait ça dans [Larablog 2.0 (Ajax & VueJS)](/tp/javascript/tp6.md) : une API Laravel d'un côté, et dans `public/` un fichier JavaScript qui charge VueJS par CDN pour la consommer. On garde les mêmes outils, l'`import` depuis le CDN, `setup()`, `ref` et `fetch`. Ce qui change, c'est la place de VueJS. Dans Larablog il animait un bouton like au milieu d'une page Blade. Ici il n'y a plus de Blade : la page vient du JavaScript, qui ne fait qu'afficher le JSON de l'API. Une application mobile s'y prendrait de la même façon.
+La boutique va récupérer les produits **en Ajax** : la page se charge, puis le JavaScript demande les données à l'API avec `fetch` et les affiche. C'est ce que vous avez pratiqué dans le TP [Pratiquer l'Ajax](/tp/javascript/tp4.md), dans sa partie « Le serveur génère juste la donnée (au format JSON) ». Ici il n'y a plus du tout de Blade : la page est construite par le JavaScript, qui ne fait qu'afficher le JSON de l'API. Une application mobile s'y prendrait de la même façon.
+
+::: details L'Ajax et les promesses, un rappel
+
+L'Ajax, c'est charger du contenu **après** le chargement de la page, sans la recharger. C'est grâce à lui que Gmail affiche vos nouveaux mails ou qu'un chat se met à jour tout seul.
+
+Le mot important est **asynchrone**. Jusqu'ici, quand vous écriviez une ligne de code, son résultat était disponible à la ligne suivante. Avec l'Ajax, ce n'est plus vrai : la demande part à la ligne 1, mais la réponse arrive « plus tard » (le réseau, le serveur, la base de données prennent du temps). Combien de temps ? Vous ne le savez pas.
+
+C'est pour cela que `fetch` ne renvoie pas la réponse, mais une **promesse** (_Promise_) : « je vous donnerai la réponse quand elle sera là ». Avec `.then(...)`, vous donnez la fonction à exécuter **à ce moment-là**. Ce n'est pas vous qui l'appelez, c'est le navigateur, quand la réponse arrive.
+
+```js
+fetch("/api/produits")                       // 1. part tout de suite, renvoie une promesse
+  .then((response) => response.json())       // 3. la réponse est là : on lit son JSON (encore une promesse)
+  .then((data) => (produits.value = data));  // 4. le JSON est lu : on le range dans la page
+
+console.log("Je m'affiche AVANT les produits"); // 2. exécuté sans attendre la réponse
+```
+
+![fetch et ses promesses](./ressources/api_vue_promesse.svg)
+
+Le piège classique, au début : écrire du code juste après le `fetch` en pensant que les données sont déjà là. Elles ne le sont pas encore : tout ce qui a besoin de la réponse doit être **dans** un `.then`.
+
+:::
 
 Pour rester simple, la boutique tiendra dans un seul fichier, `public/boutique.html`. Pas de `npm`, pas de Vite, pas de second projet à lancer. Laravel sert le contenu de `public/` tel quel, votre page sera donc sur le même serveur que l'API. Pour le style, nous utilisons [Pico CSS](https://picocss.com/) : une balise `<link>` et vos balises HTML sont présentables sans écrire de CSS.
 
@@ -478,7 +500,15 @@ Créez le fichier `public/boutique.html` avec le contenu suivant :
 </html>
 ```
 
-C'est `like.js` avec une autre écriture. L'`import` vient du CDN, d'où le `type="module"` sur la balise `<script>`. `setup()` tourne une seule fois au démarrage : `ref([])` crée la liste de produits vide, et le `return` décide de ce que le template a le droit d'utiliser. Le JavaScript est ici directement dans la page, pas dans un fichier à part. La règle `.produits` servira à afficher les produits en grille.
+Quelques explications sur ce code :
+
+- `import` charge VueJS depuis le CDN. C'est la syntaxe des modules JavaScript, d'où le `type="module"` sur la balise `<script>`.
+- `setup()` est exécutée une seule fois, au démarrage de l'application.
+- `ref([])` crée une variable **réactive** (ici une liste de produits vide) : quand elle change, VueJS met la page à jour tout seul.
+- Le `return` décide de ce que le template (le HTML dans `#app`) a le droit d'utiliser.
+- `mount("#app")` relie l'application à la balise `<main id="app">`.
+
+La règle `.produits` servira à afficher les produits en grille.
 
 ::: tip Point de contrôle
 
@@ -507,7 +537,7 @@ setup() {
 },
 ```
 
-Le JSON renvoyé par `ProduitsController::liste()` arrive dans `produits.value`. Pour changer le contenu d'une `ref` depuis `setup()` on passe toujours par `.value`, comme pour le compteur de like. Il ne reste qu'à afficher la liste avec un `v-for`, sous le titre :
+Le JSON renvoyé par `ProduitsController::liste()` arrive dans `produits.value`. Pour lire ou changer le contenu d'une `ref` depuis `setup()`, on passe toujours par `.value` (dans le template, en revanche, on écrit simplement `produits`). Il ne reste qu'à afficher la liste avec un `v-for`, sous le titre :
 
 ```html
 <div class="produits">
