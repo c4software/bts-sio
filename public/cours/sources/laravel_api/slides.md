@@ -92,6 +92,66 @@ Vous construisez votre « cahier de tests » et rejouez chaque requête à volon
 
 ---
 
+## Question
+
+Postman, c'est pour le développeur.
+
+Mais **qui** affiche les produits à l'utilisateur ?
+
+---
+
+## Un client
+
+Une page web qui ne connaît de Laravel **que** son API.
+
+- La page se charge (vide).
+- Le JavaScript demande la donnée à l'API : c'est l'**Ajax**.
+- VueJS construit l'affichage à partir du JSON.
+
+---
+
+## fetch
+
+```js
+fetch("/api/produits")
+  .then((response) => response.json())
+  .then((data) => (produits.value = data));
+```
+
+Pas de Blade, pas de rechargement de page.
+
+---
+
+## À votre avis ?
+
+```js
+fetch("/api/produits").then(...);
+console.log("Et moi ?");
+```
+
+Qui s'exécute en premier ?
+
+---
+
+## Le console.log !
+
+La réponse arrive **plus tard** : c'est l'asynchrone.
+
+- `fetch` renvoie une **promesse**.
+- Le `.then` est appelé par le navigateur quand la réponse est là.
+
+---
+
+## Dans le TP
+
+Une boutique, `public/boutique.html`, construite **au fil des routes** :
+
+liste → détail → ajout → commandes
+
+Chaque route créée est utilisée tout de suite 😉
+
+---
+
 ## Et les jointures ?
 
 ```php
@@ -100,7 +160,7 @@ Commande::where('id_client', $id)->with('produit')->get();
 
 Le `with()` embarque le produit **dans** le JSON de chaque commande.
 
-Le client mobile reçoit tout en une seule requête.
+Le client (web ou mobile) reçoit tout en une seule requête.
 
 ---
 
@@ -130,6 +190,7 @@ C'est le rôle de **Sanctum**, le bonus du TP.
 - `response()->json()` + `routes/api.php` : la base dans Laravel.
 - **REST** : les verbes HTTP donnent le sens.
 - **Postman** pour tester, un **token** pour protéger.
+- Un client VueJS consomme l'API avec `fetch` : asynchrone, promesses.
 
 ---
 
