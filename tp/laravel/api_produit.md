@@ -1295,6 +1295,201 @@ Quelques pistes pour la boutique, sans aide cette fois :
 - Afficher le total des commandes du client avec `computed`, qui s'importe en plus de `ref` : `import { createApp, ref, computed } from ...`.
 - Si vous faites la partie Sanctum ci-dessous : envoyez le token dans chaque requête avec l'en-tête `Authorization: "Bearer " + token`.
 
+## Paginer la liste des produits
+
+Votre route `GET /api/produits` renvoie **tous** les produits avec `Produit::all()`. Avec 50 produits, aucun problème. Avec 10 000 ? La requête SQL ramène toute la table, le JSON pèse plusieurs mégaoctets, et le téléphone qui l'affiche rame. Personne ne fait défiler 10 000 produits de toute façon.
+
+La solution s'appelle la **pagination** : l'API découpe la liste en pages, et le client demande la page qu'il veut (`?page=2`).
+
+### Le contrôleur : de all() à paginate()
+
+Dans `ProduitsController`, remplacez `all()` par `paginate()` :
+
+```php
+function liste(){
+    return response()->json(Produit::paginate(10));
+}
+```
+
+C'est tout. Testez `/api/produits` puis `/api/produits?page=2` dans Postman (ou le navigateur) : vous obtenez 10 produits, puis les 10 suivants.
+
+::: tip Que se passe-t-il derrière ?
+
+`paginate(10)` lit tout seul le paramètre `page` de l'URL et exécute deux requêtes SQL : un `select count(*)` pour connaître le nombre total de produits, puis un `select * … limit 10 offset 10` pour ne ramener que la page demandée. Une page invalide (`?page=abc`) est ramenée à la page 1, une page trop loin (`?page=99`) renvoie une liste vide.
+
+:::
+
+### Lire la réponse
+
+Regardez la réponse de plus près : ce n'est plus un tableau de produits, mais un objet. Et il y a du monde dedans !
+
+```jsonc
+{
+  "current_page": 2,                // 👈 la page renvoyée
+  "data": [                         // 👈 les produits de cette page
+    { "id": 11, "nom": "Clé USB 64 Go", "prix": 12.5, "tva": 20, … },
+    …
+  ],
+  "first_page_url": "http://localhost:8000/api/produits?page=1",
+  "from": 11,
+  "last_page": 2,                   // 👈 le numéro de la dernière page
+  "last_page_url": "http://localhost:8000/api/produits?page=2",
+  "links": [ … ],
+  "next_page_url": null,
+  "path": "http://localhost:8000/api/produits",
+  "per_page": 10,
+  "prev_page_url": "http://localhost:8000/api/produits?page=1",
+  "to": 16,
+  "total": 16
+}
+```
+
+Pas de panique : Laravel renvoie de quoi construire **n'importe quelle** pagination (liens numérotés, « 11 à 16 sur 16 », URL toutes prêtes…). Pour des boutons « Précédent » et « Suivant », trois clés suffisent :
+
+| Clé            | Rôle                                         |
+| -------------- | -------------------------------------------- |
+| `data`         | Les produits de la page, ceux à afficher     |
+| `current_page` | La page renvoyée                             |
+| `last_page`    | La dernière page, pour savoir quand s'arrêter |
+
+Le reste, vous pouvez l'ignorer. C'est une situation que vous rencontrerez souvent avec les API des autres : on ne lit pas tout, on cherche les clés dont on a besoin.
+
+::: details Et les autres clés, à quoi servent-elles ?
+
+- `total`, `from`, `to`, `per_page` : afficher « Produits 11 à 16 sur 16 ».
+- `next_page_url`, `prev_page_url`, `first_page_url`, `last_page_url` : des URL prêtes à appeler (`null` quand il n'y a pas de page).
+- `links` : la liste des boutons d'une pagination numérotée (« « Previous », 1, 2, 3, « … », « Next » »). C'est elle qu'utilise <code v-pre>{{ $produits->links() }}</code> dans une vue Blade.
+
+:::
+
+### Choisir le nombre de produits par page
+
+10 produits par page, c'est un choix du serveur. Mais le client sait mieux que nous ce qu'il peut afficher : une grille de 3 colonnes préférera 6 ou 9 produits, un téléphone peut-être 5. Laissons-le choisir avec un second paramètre, `par_page` :
+
+```php
+function liste(Request $request){
+    $parPage = $request->input('par_page', 10);
+
+    return response()->json(Produit::paginate($parPage));
+}
+```
+
+`$request->input('par_page', 10)` lit le paramètre `par_page` de l'URL, et vaut `10` s'il est absent. Testez `/api/produits?par_page=3&page=2` : 3 produits, ceux de la page 2.
+
+::: details Question : que se passe-t-il avec `?par_page=100000` ? Et avec `?par_page=abc` ?
+
+- `?par_page=100000` renvoie toute la table en une seule page : n'importe qui peut contourner votre pagination, et nous revoilà au problème de départ.
+- `?par_page=abc` provoque une erreur `500` (`Unsupported operand types: string * int`) : Laravel essaie de calculer avec du texte.
+
+Règle d'or d'une API : **ne jamais faire confiance aux paramètres reçus**. Il faut les valider.
+
+:::
+
+Ajoutez la validation en début de méthode :
+
+```php
+function liste(Request $request){
+    $request->validate([
+        'par_page' => 'integer|min:1|max:50',
+    ]);
+
+    $parPage = $request->input('par_page', 10);
+
+    return response()->json(Produit::paginate($parPage));
+}
+```
+
+Si le paramètre ne respecte pas les règles, Laravel s'arrête là et répond lui-même une erreur `422` en JSON, sans exécuter la suite :
+
+```
+$ curl -i "http://localhost:8000/api/produits?par_page=100000"
+HTTP/1.1 422 Unprocessable Content
+{"message":"The par page field must not be greater than 50.","errors":{"par_page":["The par page field must not be greater than 50."]}}
+```
+
+::: tip Point de contrôle
+
+- `/api/produits` renvoie 10 produits dans `data`, avec `current_page` à `1`.
+- `/api/produits?page=2&par_page=3` renvoie 3 produits, avec `current_page` à `2`.
+- `/api/produits?par_page=0`, `?par_page=100000` et `?par_page=abc` renvoient une erreur `422`.
+
+:::
+
+### La boutique : Précédent / Suivant
+
+Rechargez votre boutique. Plus aucun produit ! La console (<kbd>F12</kbd>) affiche `Cannot read properties of null (reading 'id')`.
+
+::: details Question : pourquoi la boutique ne fonctionne plus ?
+
+La boutique attendait un **tableau** de produits, elle reçoit maintenant un **objet**. `produits.value = data` range tout l'objet dans `produits`, et le `v-for` parcourt alors ses valeurs : `2`, le tableau `data`, des URL, `null`… Sur `null`, `produit.id` plante.
+
+C'est le revers d'une API : changer le format d'une réponse casse **tous** ses clients (la boutique, l'application mobile…). Dans une vraie API publique, on éviterait de le faire sans prévenir.
+
+:::
+
+Adaptons `chargerProduits` : elle reçoit le numéro de la page à charger, et range les trois clés utiles. Il faut aussi deux nouvelles `ref`, `page` et `dernierePage` :
+
+```js
+const page = ref(1);
+const dernierePage = ref(1);
+
+function chargerProduits(numero) {
+  fetch("/api/produits?page=" + numero + "&par_page=6")
+    .then((response) => response.json())
+    .then((data) => {
+      produits.value = data.data;
+      page.value = data.current_page;
+      dernierePage.value = data.last_page;
+    });
+}
+```
+
+Remarquez les deux paramètres dans l'URL : la page voulue, et 6 produits par page (deux lignes de 3 dans notre grille). Remarquez aussi que `page` prend la valeur renvoyée par l'API et non celle demandée : c'est le serveur qui fait foi.
+
+C'est à vous de jouer !
+
+- Remplacez l'appel de départ `chargerProduits()` par `chargerProduits(1)`.
+- Ajoutez `page`, `dernierePage` et `chargerProduits` au `return` de `setup()`.
+- Sous la grille des produits, ajoutez un bouton « Précédent », le texte « Page 2 / 3 » et un bouton « Suivant ».
+- « Précédent » est désactivé sur la première page, « Suivant » sur la dernière (attribut `:disabled`).
+
+::: details Voir l'une des solutions possibles
+
+```html
+<div class="pagination">
+  <button class="secondary" :disabled="page === 1" @click="chargerProduits(page - 1)">Précédent</button>
+  <span>Page {{ page }} / {{ dernierePage }}</span>
+  <button class="secondary" :disabled="page === dernierePage" @click="chargerProduits(page + 1)">Suivant</button>
+</div>
+```
+
+Et, dans le `<style>`, pour aligner le tout au centre :
+
+```css
+.pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; }
+```
+
+Dans le template, `page` s'écrit sans `.value` : `chargerProduits(page + 1)` demande la page suivante.
+
+:::
+
+![La boutique paginée](./ressources/api_vue_pagination.png)
+
+::: tip Point de contrôle
+
+La boutique affiche 6 produits et « Page 1 / 3 » (selon votre nombre de produits). « Suivant » charge les 6 suivants, « Précédent » est grisé sur la première page, « Suivant » sur la dernière. Dans l'onglet **Réseau**, chaque clic envoie une requête `/api/produits?page=…&par_page=6`.
+
+:::
+
+Un dernier détail : `ajouterProduit` fait toujours un `produits.value.push(data)`. Le nouveau produit s'affiche donc en bas de la page courante, alors qu'en base il est à la fin, sur la dernière page. Ce n'est pas grave, au prochain changement de page il retrouve sa place.
+
+N'oubliez pas de faire un commit.
+
+```sh
+git add .
+git commit -m "Pagination de la liste des produits (API et boutique VueJS)"
+```
+
 ## Aller plus loin
 
 Pour aller plus loin dans la partie API, vous pouvez :
@@ -1442,7 +1637,7 @@ Route::get('/commandes', [CommandesController::class, "liste"])->middleware('aut
 
 Nous avons maintenant terminé la partie API. Nous avons vu comment créer des routes, des contrôleurs et des modèles. Nous avons aussi vu comment utiliser les méthodes `get()`, `post()`, `put()` et `delete()` pour créer des routes. 
 
-En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats. Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
+En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
 
 Avec `boutique.html` vous avez également écrit votre premier client : une interface VueJS qui ne connaît de votre application que ses routes et son JSON. C'est tout l'intérêt d'une API, une application mobile pourra demain consommer exactement les mêmes routes.
 
