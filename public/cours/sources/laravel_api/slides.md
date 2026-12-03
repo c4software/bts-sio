@@ -164,6 +164,26 @@ Le client (web ou mobile) reçoit tout en une seule requête.
 
 ---
 
+## Question
+
+10 000 produits dans la base.
+
+`Produit::all()`, une bonne idée ?
+
+---
+
+## La pagination
+
+```php
+return response()->json(Produit::paginate(10));
+```
+
+- Le client demande une page : `/api/produits?page=2`.
+- La réponse est un **objet** : on y lit `data`, `current_page`, `last_page`.
+- Les paramètres reçus (`par_page`…) se **valident**.
+
+---
+
 ## Dernière question
 
 Votre API est en ligne.
@@ -191,6 +211,7 @@ C'est le rôle de **Sanctum**, le bonus du TP.
 - **REST** : les verbes HTTP donnent le sens.
 - **Postman** pour tester, un **token** pour protéger.
 - Un client VueJS consomme l'API avec `fetch` : asynchrone, promesses.
+- Une longue liste se **pagine** : `paginate()`.
 
 ---
 
