@@ -142,6 +142,56 @@ La réponse arrive **plus tard** : c'est l'asynchrone.
 
 ---
 
+## Afficher le JSON ?
+
+Avec l'Ajax, vous avez construit le HTML à la main : `innerHTML += …`
+
+Un produit ajouté, une commande supprimée, la page suivante…
+
+**Qui met la page à jour ?**
+
+---
+
+## VueJS
+
+Vous changez les **données**, VueJS met la **page** à jour.
+
+```html
+<article v-for="produit in produits" :key="produit.id">
+  <h3>{{ produit.nom }}</h3>
+</article>
+```
+
+`produits.value = data`… et les cartes apparaissent.
+
+---
+
+## Ça vous rappelle quelque chose ?
+
+| VueJS | Blade |
+| ----- | ----- |
+| `{{ produit.nom }}` | `{{ $produit->nom }}` |
+| `v-for` | `@foreach` |
+| `v-if` | `@if` |
+| `@click`, `v-model` | aucun |
+
+---
+
+## Question
+
+Blade affiche aussi des données.
+
+Quelle différence ?
+
+---
+
+## Serveur ou navigateur
+
+- **Blade** : sur le serveur, une fois. Un changement ? On recharge la page.
+- **VueJS** : dans le navigateur, tant que la page est ouverte. Seul ce qui change est redessiné.
+
+---
+
 ## Dans le TP
 
 Une boutique, `public/boutique/`, construite **au fil des routes** :
@@ -212,6 +262,7 @@ C'est le rôle de **Sanctum**, le bonus du TP.
 - **REST** : les verbes HTTP donnent le sens.
 - **Postman** pour tester, un **token** pour protéger.
 - Un client VueJS consomme l'API avec `fetch` : asynchrone, promesses.
+- VueJS : on change les **données** (`ref`), la page suit.
 - Une longue liste se **pagine** : `paginate()`.
 
 ---
