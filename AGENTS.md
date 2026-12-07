@@ -37,6 +37,17 @@ Site de cours BTS SIO (VitePress 1.x), déployé sur Netlify. Le contenu est en 
 - Solutions dans `::: details Voir l'une des solutions possibles`.
 - Blade hors bloc de code : entourer de `<span v-pre>` / `<code v-pre>` (sinon Vue interprète les `{{ }}`).
 
+#### Prose à éviter (style écrit par une IA)
+
+Règle générale : une phrase = une idée, écrite comme on la dirait à l'oral en TD. Relire chaque paragraphe ajouté et couper les tournures ci-dessous.
+
+- Les enchaînements à rallonge « X, avec Y, que nous Z, … » : couper en phrases courtes.
+- « Plutôt que de …, nous allons … » / « Au lieu de …, … » en ouverture de paragraphe : annoncer d'abord le problème, puis la solution.
+- Les appositions empilées sans conjonction : « une interface VueJS, une page par fonctionnalité, qui ne connaît… ».
+- Les chutes qui concluent pour conclure : « C'est tout l'intérêt de… », « C'est un autre avantage de… », « et c'est là que se pose une vraie question », « Voici le résultat : ». Si la phrase n'apprend rien, la supprimer.
+- Les métaphores de rangement façon tuto : « c'est un travail pour `commun.js` », « rangeons cette responsabilité ailleurs ».
+- Le gras distributeur : une seule mise en gras par paragraphe, sur le mot que l'étudiant doit retenir, jamais sur une périphrase comme **une page par fonctionnalité**.
+
 ### Squelette type d'un TP
 
 1. Frontmatter avec `description:` (entre guillemets si elle contient un `:`).

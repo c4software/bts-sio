@@ -144,9 +144,10 @@ La réponse arrive **plus tard** : c'est l'asynchrone.
 
 ## Dans le TP
 
-Une boutique, `public/boutique.html`, construite **au fil des routes** :
+Une boutique, `public/boutique/`, construite **au fil des routes** :
 
-liste → détail → ajout → commandes
+- **une page par fonctionnalité** : `liste.html`, `produit.html`, `ajouter.html`, `commandes.html` ;
+- un menu commun pour passer de l'une à l'autre.
 
 Chaque route créée est utilisée tout de suite 😉
 

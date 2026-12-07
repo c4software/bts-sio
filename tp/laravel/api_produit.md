@@ -48,7 +48,7 @@ Pourquoi préférer une API « JSON / XML » à un retour HTML basic ? Tout simp
 
 ![Une API, plusieurs clients](./ressources/api_architecture.svg)
 
-Pour que cette API serve à quelque chose, nous allons aussi écrire un client : une petite boutique en VueJS, que nous compléterons à chaque nouvelle route. Voici la page terminée :
+Pour que cette API serve à quelque chose, nous allons aussi écrire un client : une petite boutique en VueJS. Une page par fonctionnalité : la liste, le détail d'un produit, l'ajout, les commandes. Nous la compléterons à chaque nouvelle route. Voici ce que donne la liste des produits une fois terminée :
 
 ![La boutique VueJS, la liste des produits](./ressources/api_vue_liste.png)
 
@@ -56,7 +56,11 @@ Pour que cette API serve à quelque chose, nous allons aussi écrire un client :
 
 Pour pouvoir réaliser ce TP, vous devez avoir installé Composer sur votre machine. Je vous invite à suivre la documentation officielle : [https://getcomposer.org/download/](https://getcomposer.org/download/) si ce n'est pas déjà fait.
 
-## La base de données
+## Mise en place du projet
+
+Avant d'écrire la moindre route, il nous faut un projet Laravel branché sur la base de données, avec des données de test dedans.
+
+### La base de données
 
 Dans ce TP, nous allons inverser la manière dont nous utilisons laravel. Habituellement, nous créons une base de données et nous créons ensuite les migrations. Ici je vais vous fournir un script SQL qui va créer la base de données et les tables.
 
@@ -100,7 +104,7 @@ Je vous laisse créer la base de données en utilisant le script SQL ci-dessus. 
 
 :::
 
-## Création d'un projet
+### Création du projet
 
 Maintenant que nous avons notre base de données, nous allons créer notre projet. Pour cela, nous allons utiliser la commande `create-project` de Composer.
 
@@ -124,11 +128,11 @@ composer install
 
 :::
 
-## Initialisation
+### Initialisation
 
 Votre nouveau projet contient un fichier `.env` ouvrez-le, et indiquer à Laravel la base de données à utiliser.
 
-## Tester le projet
+### Tester le projet
 
 Avant de commencer à coder, nous allons tester que notre projet fonctionne correctement. Pour cela, nous allons utiliser la commande `serve` de Laravel.
 
@@ -136,7 +140,7 @@ Avant de commencer à coder, nous allons tester que notre projet fonctionne corr
 php artisan serve
 ```
 
-## Activer les API
+### Activer les API
 
 Depuis Laravel 11, la partie API n'est plus activée par défaut. Pour activer la partie API, il suffit de réaliser la commande suivante :
 
@@ -144,7 +148,7 @@ Depuis Laravel 11, la partie API n'est plus activée par défaut. Pour activer l
 php artisan install:api
 ```
 
-## Importer la base de données
+### Importer la base de données
 
 L'idée de ce TP est de générer automatiquement les modèles à partir de la structure de votre base de données.
 
@@ -152,7 +156,7 @@ Pourquoi générer nos modèles ? L'avantage de générer nos modèles c'est qu'
 
 Ils contiendront évidemment les, `$fillable` mais également les jointures entre les tables !
 
-### Installer le générateur de modèle
+#### Installer le générateur de modèle
 
 Pour générer les modèles, nous allons utiliser un plugin que nous allons ajouter avec Composer.
 
@@ -172,7 +176,7 @@ Qu'avez-vous installé ? Quels fichiers ont été modifiés ? Je vous laisse reg
 
 :::
 
-### Générer les modèles
+#### Générer les modèles
 
 ::: danger Attention
 
@@ -192,7 +196,7 @@ php artisan code:models
 En quelques secondes le plugin a créé l'ensemble des modèles de votre projet. Je vous laisse regarder les modifications dans votre projet, et surtout le dossier `models`
 :::
 
-### Les modèles générés
+#### Les modèles générés
 
 Avant d'aller plus loin, regardons ensemble un peu les modèles :
 
@@ -214,7 +218,7 @@ Vous l'avez oublié ? Pas de problème :
 
 :::
 
-## Créer un jeu de données de test
+### Créer un jeu de données de test
 
 Nous avons donc maintenant une base de données de test. Avant d'aller plus loin… Je vous laisse insérer des données fictives pour que nous ayons un peu de contenu.
 
@@ -225,7 +229,7 @@ Vous avez deux façons de faire ça :
 
 L'avantage du seeder ? Il va permettre de créer beaucoup de données en un rien de temps ! 50 Clients ? Aucun problème !
 
-### Autoriser les factories
+#### Autoriser les factories
 
 Pour permettre à votre Modèle d'être « rempli », vous devez vérifier que la classe possède bien les use suivants (à mettre dans la classe du modèle) :
 
@@ -267,7 +271,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 ⚠️ Sans cela, vous ne pourrez pas utiliser les factories. Le générateur ne les ajoute pas : pensez-y aussi pour le modèle `Produit`.
 
-### Créer une factory
+#### Créer une factory
 
 ```shell
 php artisan make:factory ClientFactory
@@ -290,7 +294,7 @@ La factory permet de générer un tableau associatif qui sera utilisé par le se
 
 La liste des options disponible pour fake est [disponible ici](https://github.com/fzaninotto/Faker)
 
-### Définir votre Seeder
+#### Définir votre Seeder
 
 Éditer maintenant le DatabaseSeeder pour ajouter dans le run() :
 
@@ -303,7 +307,7 @@ php artisan db:seed
 # Vous avez maintenant 50 clients dans votre table
 ```
 
-### Et les Produits ?
+#### Et les Produits ?
 
 C'est à vous que je vous laisse réaliser la même opération pour les produits.
 
@@ -311,7 +315,7 @@ C'est à vous que je vous laisse réaliser la même opération pour les produits
 pour l'image du produit, vous pouvez utiliser [https://picsum.photos/200/300](https://picsum.photos/200/300) pour générer des images aléatoires.
 :::
 
-## Création de l'API
+## Première route : la liste des produits
 
 La création d'une API va être très proche de ce que nous connaissons déjà. Première étape, créez un contrôleur ; pour rappel celui-ci permet de gérer le trafic et de répondre aux demandes des / du client.
 
@@ -328,19 +332,19 @@ Une requête vers une API, c'est un verbe HTTP, un chemin, et du JSON dans les d
 
 ![Anatomie d'une requête et d'une réponse JSON](./ressources/api_requete_reponse.svg)
 
-## Testons les modèles
+### Le contrôleur et sa première route
 
 Vous avez maintenant à votre disposition l'ensemble des modèles de votre base de données.
 
 Les modèles seuls ne sont pas très utiles. Nous allons donc déclarer un contrôleur qui va nous permettre de les requêter.
 
-### 1. Création du contrôleur
+#### 1. Création du contrôleur
 
 ```sh
 php artisan make:controller ProduitsController
 ```
 
-### 2. Déclarer les routes
+#### 2. Déclarer les routes
 
 Nous allons créer une nouvelle route qui va nous permettre d'appeler le `ProduitsController` et de récupérer l'ensemble des produits.
 
@@ -369,7 +373,7 @@ Pour **VSCode** je vous laisse regarder l'usage de l'extension :
 
 :::
 
-### 3. Déclarer la méthode
+#### 3. Déclarer la méthode
 
 Si vous avez bien suivi, vous avez compris que nous allons devoir ajouter dans notre `ProduitsController` une méthode `liste`.
 
@@ -391,19 +395,19 @@ C'est aussi simple que ça ! Avec cette simple méthode, vous avez écrit votre 
 <center><iframe src="https://giphy.com/embed/UtQHZEv5M7POO8t2WW" width="280" height="160" frameBorder="0" class="giphy-embed" allowFullScreen></iframe></center>
 :::
 
-### 4. Testons
+#### 4. Testons
 
 Pour tester, il suffit de lancer votre serveur et d'aller sur la route `/api/produits`. 
 
 Pour tester, nous avons deux cas, soit vous avez un navigateur, soit vous avez un outil de requête HTTP.
 
-#### Avec un navigateur
+**Avec un navigateur**
 
 Si vous avez un navigateur, vous pouvez aller sur la route `/api/produits` et vous devriez voir un tableau JSON (Chrome propose une case « Pretty-print » pour le rendre lisible) :
 
 ![La liste des produits en JSON dans le navigateur](./ressources/api_produits_navigateur.png)
 
-#### Avec un outil de requête HTTP
+**Avec un outil de requête HTTP**
 
 Nous allons pouvoir le tester, pour tester les API c’est plutôt simple. Il suffit d’utiliser des outils tels que [Postman](https://www.getpostman.com/), l’idée c’est de se construire un « cahier » de test vous permettant de valider le fonctionnement de votre application rapidement (comprendre dès que vous modifiez le code). C’est dans ce but que je vous ai préparé une collection de « tests » qui devrait vous permettre de valider rapidement le bon fonctionnement de vos API.
 
@@ -432,7 +436,7 @@ Content-Type: application/json
 [{"id":1,"nom":"rem quos","description":"Nobis perferendis voluptatem nulla consequatur.","lien_image":"https://picsum.photos/200/300","prix":199.11,"tva":20},{"id":2,"nom":"dolores quam",…
 ```
 
-## La boutique VueJS : afficher les produits
+## La boutique VueJS : la liste des produits
 
 Votre première route fonctionne, mais elle ne parle pour l'instant qu'à Postman. Un client, lui, doit afficher les produits avec leur image. Nous allons donc démarrer la boutique : elle communiquera avec votre projet Laravel uniquement par l'API, et nous l'enrichirons à chaque nouvelle route.
 
@@ -460,11 +464,28 @@ Le piège classique, au début : écrire du code juste après le `fetch` en pens
 
 :::
 
-Pour rester simple, la boutique tiendra dans un seul fichier, `public/boutique.html`. Pas de `npm`, pas de Vite, pas de second projet à lancer. Laravel sert le contenu de `public/` tel quel, votre page sera donc sur le même serveur que l'API. Pour le style, nous utilisons [Pico CSS](https://picocss.com/) : une balise `<link>` et vos balises HTML sont présentables sans écrire de CSS.
+Pas de `npm`, pas de Vite, pas de second projet à lancer : la boutique est un dossier `public/boutique/`. Laravel sert le contenu de `public/` tel quel, vos pages seront donc sur le même serveur que l'API. Pour le style, nous utilisons [Pico CSS](https://picocss.com/) : une balise `<link>` et vos balises HTML sont présentables sans écrire de CSS.
+
+### Une page par fonctionnalité
+
+On pourrait tout empiler dans une seule page, mais le `setup()` finirait à plusieurs centaines de lignes. Nous allons plutôt faire une page par fonctionnalité : chacune a son propre code et n'appelle que les routes dont elle a besoin.
+
+```
+public/boutique/
+├── liste.html       → GET /api/produits          (la liste des produits)
+├── produit.html     → GET /api/produits/{id}     (le détail, et le bouton « Commander »)
+├── ajouter.html     → POST /api/produits         (le formulaire d'ajout)
+├── commandes.html   → GET et DELETE /api/commandes (les commandes d'un client)
+└── commun.js        → les fonctions utilisées par plusieurs pages
+```
+
+Vous connaissez déjà ça avec Blade : une vue par écran. Et quand un bug se cache sur « Mes commandes », vous savez où chercher. Les pages se suivent grâce à un menu, identique en haut de chacune.
+
+Nous les créerons au fil des routes : `liste.html` tout de suite, les autres plus tard dans le TP.
 
 ### La page de départ
 
-Créez le fichier `public/boutique.html` avec le contenu suivant :
+Créez le dossier `public/boutique/`, puis le fichier `public/boutique/liste.html` avec le contenu suivant :
 
 ```html
 <!DOCTYPE html>
@@ -472,15 +493,24 @@ Créez le fichier `public/boutique.html` avec le contenu suivant :
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ma boutique</title>
+    <title>Produits - Ma boutique</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
     <style>
       .produits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
     </style>
   </head>
   <body>
+    <nav class="container">
+      <ul><li><strong>Ma boutique</strong></li></ul>
+      <ul>
+        <li><a href="liste.html" aria-current="page">Produits</a></li>
+        <li><a href="ajouter.html">Ajouter un produit</a></li>
+        <li><a href="commandes.html">Mes commandes</a></li>
+      </ul>
+    </nav>
+
     <main class="container" id="app">
-      <h1>Ma boutique</h1>
+      <h1>Nos produits</h1>
     </main>
 
     <script type="module">
@@ -502,8 +532,9 @@ Créez le fichier `public/boutique.html` avec le contenu suivant :
 
 Quelques explications sur ce code :
 
+- Le `<nav>` est le menu de la boutique. Il est en HTML simple, hors de l'application VueJS. `aria-current="page"` indique la page en cours (Pico la met en valeur).
 - `import` charge VueJS depuis le CDN. C'est la syntaxe des modules JavaScript, d'où le `type="module"` sur la balise `<script>`.
-- `setup()` est exécutée une seule fois, au démarrage de l'application.
+- `setup()` est exécutée une seule fois, au démarrage de l'application, donc à chaque chargement de la page.
 - `ref([])` crée une variable **réactive** (ici une liste de produits vide) : quand elle change, VueJS met la page à jour tout seul.
 - Le `return` décide de ce que le template (le HTML dans `#app`) a le droit d'utiliser.
 - `mount("#app")` relie l'application à la balise `<main id="app">`.
@@ -512,7 +543,15 @@ La règle `.produits` servira à afficher les produits en grille.
 
 ::: tip Point de contrôle
 
-Votre serveur Laravel tourne (`php artisan serve`) ? Ouvrez `http://localhost:8000/boutique.html` : le titre « Ma boutique » s'affiche, et la console du navigateur (<kbd>F12</kbd>) montre `Ding ! 🍪 Votre code fonctionne !`.
+Votre serveur Laravel tourne (`php artisan serve`) ? Ouvrez `http://localhost:8000/boutique/liste.html` : le menu et le titre « Nos produits » s'affichent, et la console du navigateur (<kbd>F12</kbd>) montre `Ding ! 🍪 Votre code fonctionne !`.
+
+Les liens « Ajouter un produit » et « Mes commandes » mènent pour l'instant à une erreur 404 : ces pages n'existent pas encore.
+
+:::
+
+::: details Question : pourquoi `/boutique/liste.html` et pas simplement `/boutique` ?
+
+`php artisan serve` envoie un fichier de `public/` tel quel quand il existe. Pour `/boutique`, il n'y a pas de fichier de ce nom (c'est un dossier) : la requête part donc vers les routes de Laravel, qui répondent par une 404. Nommer le fichier exact évite la question.
 
 :::
 
@@ -571,16 +610,37 @@ La page affiche vos produits avec leur image. Dans l'onglet **Réseau** des outi
 
 Votre API renvoie un prix HT et un taux de TVA. Le prix TTC, c'est un calcul, donc il se fait en JavaScript, dans une fonction appelée depuis le template.
 
-C'est à vous de jouer ! Écrivez une fonction `prixTTC(produit)` qui retourne le prix TTC avec deux décimales, puis affichez <code v-pre>{{ prixTTC(produit) }} € TTC</code> à la place du prix HT.
+Deux pages auront besoin de ce calcul : la liste, puis le détail du produit. Au lieu de copier la fonction de page en page, rangeons-la dans un fichier partagé, `public/boutique/commun.js` :
+
+```js
+// Ce qui sert à plusieurs pages de la boutique
+
+export function prixTTC(produit) {
+  // à vous d'écrire le calcul
+}
+```
+
+`export` rend la fonction visible des autres pages, qui l'importent comme nous importons déjà VueJS. Dans `liste.html`, juste sous l'import de VueJS :
+
+```js
+import { prixTTC } from "./commun.js";
+```
+
+C'est à vous de jouer ! Complétez `prixTTC(produit)` pour qu'elle retourne le prix TTC avec deux décimales, ajoutez-la au `return` de `setup()`, puis affichez <code v-pre>{{ prixTTC(produit) }} € TTC</code> à la place du prix HT.
 
 ::: details Voir l'une des solutions possibles
 
+Dans `commun.js` :
+
 ```js
-function prixTTC(produit) {
+export function prixTTC(produit) {
   return (produit.prix * (1 + produit.tva / 100)).toFixed(2);
 }
+```
 
-// et on l'ajoute au return
+Dans `liste.html` :
+
+```js
 return { produits, prixTTC };
 ```
 
@@ -588,7 +648,13 @@ return { produits, prixTTC };
 
 :::
 
-## Point étape : GIT
+::: tip Que se passe-t-il derrière ?
+
+Le `./` de `"./commun.js"` veut dire « à côté de la page » : le navigateur télécharge `http://localhost:8000/boutique/commun.js`, comme il télécharge VueJS depuis le CDN. Vous le verrez passer dans l'onglet **Réseau**. L'import ne fonctionne que dans un `<script type="module">`.
+
+:::
+
+### Point étape : Git
 
 Et Git ? Vous avez oublié de faire un commit ? Pas de panique, vous pouvez toujours faire un commit avec les fichiers modifiés.
 
@@ -597,7 +663,9 @@ git add .
 git commit -m "Ajout de la liste des produits (API et boutique VueJS)"
 ```
 
-## La route permettant de récupérer un produit en particulier
+## Le détail d'un produit
+
+### La route du détail
 
 Nous allons maintenant ajouter la route qui va nous permettre de récupérer un produit en particulier. Pour cela nous allons utiliser la méthode `find()` qui permet de récupérer un produit en particulier. Cette méthode prend en paramètre l'identifiant du produit.
 
@@ -635,63 +703,81 @@ C'est à vous, je vous laisse écrire le code et tester :
 
 ![Un seul produit, en JSON](./ressources/api_produit_detail.png)
 
-### Le détail dans la boutique
+### La page produit.html
 
-Votre route `GET /api/produits/{id}` fonctionne ? Utilisons-la dans `boutique.html` : au clic sur un bouton « Voir », la page demande le produit à l'API et l'affiche en grand au-dessus de la liste.
+Votre route `GET /api/produits/{id}` fonctionne ? Utilisons-la dans une nouvelle page de la boutique : `produit.html`, qui affiche **un** produit. Pour savoir lequel, la page reçoit l'identifiant dans son adresse : `produit.html?id=3` affiche le produit 3.
 
-Dans `setup()`, ajoutez une `ref` `produitSelectionne` initialisée à `null`, puis la fonction qui va la remplir. Les deux doivent finir dans le `return` :
-
-```js
-const produitSelectionne = ref(null);
-
-function voirProduit(id) {
-  fetch("/api/produits/" + id)
-    .then((response) => response.json())
-    .then((data) => (produitSelectionne.value = data));
-}
-
-return { produits, produitSelectionne, prixTTC, voirProduit };
-```
-
-Puis, dans chaque carte, le bouton qui l'appelle :
+Commencez par la liste. Dans chaque carte de `liste.html`, ajoutez un lien « Voir » vers la page du produit (`role="button"` le dessine comme un bouton) :
 
 ```html
-<button @click="voirProduit(produit.id)">Voir</button>
+<a :href="'produit.html?id=' + produit.id" role="button">Voir</a>
 ```
 
-Je vous laisse écrire la partie affichage, au-dessus de la grille des produits :
+Créez ensuite `public/boutique/produit.html`. Reprenez la structure de `liste.html` : même `<head>` (sans le `<style>`, inutile ici), même menu, mais sans `aria-current` (cette page n'a pas d'entrée dans le menu). Le cœur de la page tient en quelques lignes :
 
-- Un bloc `<article>` affiché seulement si `produitSelectionne` n'est pas vide (`v-if`).
-- Le nom, l'image, la description, le prix HT et le prix TTC du produit sélectionné.
-- Un bouton « Fermer » qui remet `produitSelectionne` à `null`. Dans le template on écrit sans `.value`, VueJS s'en occupe.
+```js
+import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+import { prixTTC } from "./commun.js";
+
+createApp({
+  setup() {
+    const produit = ref(null);
+
+    // produit.html?id=3 : on lit le 3 dans l'adresse de la page
+    const id = new URLSearchParams(window.location.search).get("id");
+
+    fetch("/api/produits/" + id)
+      .then((response) => response.json())
+      .then((data) => (produit.value = data));
+
+    return { produit, prixTTC };
+  },
+}).mount("#app");
+```
+
+`window.location.search` contient la fin de l'adresse (`?id=3`), et `URLSearchParams` sait en extraire chaque paramètre. C'est l'équivalent de `$request->id` côté Laravel.
+
+Je vous laisse écrire la partie affichage, dans `<main id="app">` :
+
+- Un bloc `<article>` affiché seulement quand `produit` est chargé (`v-if`) : au tout début il vaut `null`, la réponse de l'API n'est pas encore arrivée.
+- Le nom, l'image, la description, le prix HT et le prix TTC du produit.
+- Un lien « Retour à la liste ».
 
 ::: details Voir l'une des solutions possibles
 
 ```html
-<article v-if="produitSelectionne">
-  <header>{{ produitSelectionne.nom }}</header>
-  <img :src="produitSelectionne.lien_image" :alt="produitSelectionne.nom" />
-  <p>{{ produitSelectionne.description }}</p>
-  <p>{{ produitSelectionne.prix }} € HT, soit <strong>{{ prixTTC(produitSelectionne) }} € TTC</strong></p>
-  <footer>
-    <button class="secondary" @click="produitSelectionne = null">Fermer</button>
-  </footer>
-</article>
+<main class="container" id="app">
+  <article v-if="produit">
+    <header><h1>{{ produit.nom }}</h1></header>
+    <img :src="produit.lien_image" :alt="produit.nom" />
+    <p>{{ produit.description }}</p>
+    <p>{{ produit.prix }} € HT, soit <strong>{{ prixTTC(produit) }} € TTC</strong></p>
+    <footer>
+      <a href="liste.html" role="button" class="secondary">Retour à la liste</a>
+    </footer>
+  </article>
+</main>
 ```
 
 :::
 
-![Le détail d'un produit](./ressources/api_vue_detail.png)
+::: tip Point de contrôle
+
+Depuis la liste, « Voir » ouvre `produit.html?id=…` avec le bon produit. Changez l'`id` à la main dans la barre d'adresse : la page affiche un autre produit. Dans l'onglet **Réseau**, la requête vers `/api/produits/…` part bien.
+
+:::
 
 ::: details Question : nous avions déjà le produit dans la liste, pourquoi rappeler l'API ?
 
-La remarque est juste, ici ce serait possible. Mais dans une vraie application la liste ne contient souvent qu'un résumé (nom, prix, vignette), et la route de détail renvoie bien plus d'informations (avis, stock, photos…). Profitez-en pour utiliser votre deuxième route.
+Parce que `produit.html` est une nouvelle page : en changeant de page, le navigateur repart de zéro, la `ref` `produits` de la liste n'existe plus. La page ne connaît que l'`id` reçu dans son adresse, elle doit donc demander le reste à l'API.
+
+C'est aussi ce qui permet de mettre la page en favori ou d'envoyer le lien à quelqu'un : `produit.html?id=3` fonctionne tout seul. Et dans une vraie application, la liste ne contient souvent qu'un résumé (nom, prix, vignette) alors que la route de détail renvoie bien plus d'informations (avis, stock, photos…).
 
 :::
 
 N'oubliez pas de faire un commit si tout fonctionne.
 
-## Créer un nouveau produit
+## Ajouter un produit
 
 Nous allons maintenant créer une route qui va nous permettre de créer un nouveau produit. Pour cela nous allons utiliser la méthode `create()` qui permet de créer un nouveau produit. Cette méthode prend en paramètre un tableau associatif qui contient les données du produit.
 
@@ -753,7 +839,7 @@ HTTP/1.1 200 OK
 {"nom":"Clavier mécanique","description":"Un clavier pour développeur","lien_image":"https://picsum.photos/200/300","prix":89.9,"tva":20,"id":21}
 ```
 
-### Le formulaire d'ajout dans la boutique
+### La page ajouter.html
 
 Jusqu'ici nous n'avons fait que lire (`GET`). Créer un produit demande d'envoyer des données : `POST /api/produits` avec un corps en JSON, comme dans Postman. Avec `fetch` cela se passe dans un second paramètre :
 
@@ -772,19 +858,22 @@ Décortiquons ces quelques lignes :
 - `Accept` : « je veux du JSON en retour ». En cas d'erreur de validation, Laravel répondra en JSON au lieu de tenter une redirection.
 - `body` : les données, transformées en texte JSON par `JSON.stringify`.
 
-C'est à vous ! En reprenant [les formulaires et `v-model` vus en prise en main](/tp/vuejs3/tp0.md) :
+C'est à vous ! Le formulaire aura sa propre page, `public/boutique/ajouter.html`, celle du lien « Ajouter un produit » du menu. En reprenant [les formulaires et `v-model` vus en prise en main](/tp/vuejs3/tp0.md) :
 
-- Ajoutez dans `setup()` une `ref` `nouveauProduit` contenant un objet avec les champs `nom`, `description`, `lien_image`, `prix` et `tva`.
-- Sous la liste, créez un formulaire `<form @submit.prevent="ajouterProduit">` avec un champ par propriété (`v-model`).
-- Écrivez la fonction `ajouterProduit` : l'appel `fetch` ci-dessus, puis, dans le `.then`, ajoutez le produit renvoyé par l'API à la liste (`produits.value.push(...)`) et videz le formulaire.
+- Créez la page sur le modèle de `produit.html` (même `<head>`, même menu). Cette fois, c'est le lien « Ajouter un produit » qui porte `aria-current="page"`.
+- Dans `setup()`, une `ref` `nouveauProduit` contenant un objet avec les champs `nom`, `description`, `lien_image`, `prix` et `tva`.
+- Dans la page, un formulaire `<form @submit.prevent="ajouterProduit">` avec un champ par propriété (`v-model`).
+- La fonction `ajouterProduit` : l'appel `fetch` ci-dessus, puis, dans le `.then`, envoyez le visiteur sur la page du produit qui vient d'être créé : `window.location.href = "produit.html?id=" + data.id`.
 - Ajoutez le tout au `return` de `setup()`.
+
+![La page d'ajout d'un produit](./ressources/api_vue_ajouter.png)
 
 ::: details Besoin d'aide pour le formulaire ?
 
 `v-model.number` convertit la saisie en nombre, sinon le prix part comme du texte. Pour l'image, une valeur par défaut `https://picsum.photos/300/200` évite de chercher une URL à chaque test.
 
 ```html
-<h2>Ajouter un produit</h2>
+<h1>Ajouter un produit</h1>
 <form @submit.prevent="ajouterProduit">
   <input v-model="nouveauProduit.nom" placeholder="Nom" required />
   <input v-model="nouveauProduit.description" placeholder="Description" required />
@@ -802,32 +891,30 @@ C'est à vous ! En reprenant [les formulaires et `v-model` vus en prise en main]
 ::: details Voir l'une des solutions possibles
 
 ```js
-const nouveauProduit = ref(produitVide());
+import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
 
-// Un formulaire vide, utilisé au départ et après chaque ajout
-function produitVide() {
-  return { nom: "", description: "", lien_image: "https://picsum.photos/300/200", prix: null, tva: 20 };
-}
+createApp({
+  setup() {
+    const nouveauProduit = ref({ nom: "", description: "", lien_image: "https://picsum.photos/300/200", prix: null, tva: 20 });
 
-function ajouterProduit() {
-  fetch("/api/produits", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(nouveauProduit.value),
-  })
-    .then((response) => response.json())
-    .then((data) => {
-      produits.value.push(data);
-      nouveauProduit.value = produitVide();
-    });
-}
+    function ajouterProduit() {
+      fetch("/api/produits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(nouveauProduit.value),
+      })
+        .then((response) => response.json())
+        .then((data) => (window.location.href = "produit.html?id=" + data.id));
+    }
 
-return { produits, produitSelectionne, nouveauProduit, prixTTC, voirProduit, ajouterProduit };
+    return { nouveauProduit, ajouterProduit };
+  },
+}).mount("#app");
 ```
 
-Appeler `produitVide()` avant sa déclaration n'est pas un problème : une fonction déclarée avec `function` est visible partout dans son bloc.
+Pas d'import de `commun.js` ici : cette page n'affiche aucun prix TTC.
 
-Pourquoi ajouter `data` (la réponse) et pas `nouveauProduit.value` ? La réponse de l'API contient l'`id` attribué par la base. Sans lui, le bouton « Voir » du nouveau produit ne fonctionnerait pas.
+Pourquoi `data.id` ? Le formulaire ne connaît pas l'identifiant du nouveau produit : c'est la base de données qui l'attribue. L'API le renvoie dans sa réponse, et c'est grâce à lui que la page `produit.html` peut afficher le produit créé.
 
 :::
 
@@ -835,11 +922,11 @@ Testez depuis votre page.
 
 ::: tip Point de contrôle
 
-Ajoutez un produit depuis la page : il apparaît dans la grille sans rechargement. Rechargez la page : il est toujours là, donc bien en base de données.
+Ajoutez un produit depuis `ajouter.html` : vous arrivez sur `produit.html?id=…`, qui affiche le produit créé avec son prix TTC. Retournez sur la liste par le menu : il y est, donc bien en base de données.
 
 :::
 
-## Point étape : GIT
+### Point étape : Git
 
 Et oui encore un commit…
 
@@ -852,7 +939,11 @@ git commit -m "Ajout de la route création d'un produit"
 En cas de problème, vous pourrez revenir à un commit précédent et ainsi retrouver votre code.
 :::
 
-## Créer une nouvelle commande
+## Les commandes
+
+Côté API, trois routes à écrire, avec de moins en moins d'aide : créer une commande, lister celles d'un client, en supprimer une. Nous les brancherons ensuite sur la boutique.
+
+### Créer une commande
 
 Nous allons maintenant créer une route qui va nous permettre de créer une nouvelle commande. Pour cela nous allons utiliser la méthode `ajouterCommande()` qui permet de créer une nouvelle commande.
 
@@ -884,7 +975,7 @@ function ajouterCommande(Request $request){
 
 :::
 
-## Lister toutes les commandes d'un client
+### Lister les commandes d'un client
 
 Nous allons maintenant créer une route qui va nous permettre de lister toutes les commandes d'un client. Pour cela nous allons utiliser la méthode `commandesClient()` qui permet de lister toutes les commandes d'un client.
 
@@ -921,7 +1012,7 @@ function commandesClient($idClient){
 
 :::
 
-### Obtenir les commandes d'un client
+#### Obtenir les commandes d'un client
 
 Un peu d'aide pour cette partie. Pour obtenir toutes les commandes d'un client, nous allons utiliser la méthode `commandes()` qui permet de récupérer les commandes d'un client. 
 
@@ -945,7 +1036,7 @@ function commandesClient($idClient){
 
 Il est également possible de passer directement via le modèle `Commande` pour récupérer les commandes d'un client. Pour cela, nous allons utiliser la méthode `where()` qui permet de filtrer les résultats. Comme présenté dans la solution alternative suivante.
 
-### Obtenir les produits commandés par un client solution alternative
+#### Solution alternative : passer par le modèle Commande
 
 Un peu d'aide pour cette partie. Pour obtenir toutes les commandes d'un client, nous allons utiliser la méthode `where()` qui permet de filtrer les résultats. Cette méthode prend en paramètre le nom du champ et la valeur à filtrer.
 
@@ -999,7 +1090,7 @@ En indiquant le `$with` dans le modèle, votre jointure sera automatiquement eff
 
 :::
 
-## Supprimer une commande
+### Supprimer une commande
 
 Nous allons maintenant créer une route qui va nous permettre de supprimer une commande. Pour cela nous allons utiliser la méthode `supprimerCommande()` qui permet de supprimer une commande.
 
@@ -1034,71 +1125,228 @@ Commande::destroy(1);
 
 :::
 
-## La boutique : commander et suivre ses commandes
+### La boutique : commander et suivre ses commandes
 
-Vous avez maintenant les trois routes des commandes. Retour à la boutique : cette fois je vous guide beaucoup moins, vous avez tout ce qu'il faut. Il reste à utiliser `POST /api/commandes`, `GET /api/commandes/{idClient}` et `DELETE /api/commandes/{idCommande}`.
+Vous avez maintenant les trois routes des commandes. Retour à la boutique : cette fois je vous guide beaucoup moins, vous avez tout ce qu'il faut. Il reste à utiliser `POST /api/commandes`, `GET /api/commandes/{idClient}` et `DELETE /api/commandes/{idCommande}`, chacune à sa place :
 
-La page n'a pas encore de connexion. Le client est choisi par un champ « Numéro de client », une `ref` `idClient` initialisée à `1`.
+- Le bouton « Commander » va sur la page du produit, `produit.html`.
+- La liste des commandes et leur suppression vont sur une nouvelle page, `commandes.html`, celle du lien « Mes commandes » du menu.
+
+La boutique n'a pas encore de connexion : le client est choisi par un champ « Numéro de client » sur `commandes.html`. Sauf que `produit.html` en a besoin aussi pour commander, et les deux pages ne partagent rien.
+
+::: details Question : comment `produit.html` peut-elle connaître le numéro saisi sur `commandes.html` ?
+
+Pas avec une `ref` : chaque page a sa propre application VueJS, qui repart de zéro à chaque chargement. Une `ref` disparaît dès que l'on change de page.
+
+Il faut ranger l'information dans le navigateur, là où toutes les pages du site peuvent la relire : le `localStorage`. C'est un petit espace de stockage (clé / valeur, en texte) qui survit aux changements de page, et même à la fermeture du navigateur.
+
+```js
+localStorage.setItem("idClient", 2);   // ranger
+localStorage.getItem("idClient");      // relire : "2" (du texte), ou null si rien n'a été rangé
+```
+
+:::
+
+Comme deux pages manipulent ce numéro, rangez les deux fonctions dans `commun.js` :
+
+```js
+export function lireIdClient() {
+  return Number(localStorage.getItem("idClient") ?? 1);
+}
+
+export function enregistrerIdClient(id) {
+  localStorage.setItem("idClient", id);
+}
+```
+
+`?? 1` donne le client `1` tant qu'aucun numéro n'a été choisi, et `Number(...)` retransforme le texte en nombre.
 
 Je vous laisse :
 
-- Ajouter un bouton « Commander » dans le détail d'un produit. Il envoie une commande (quantité `1`) pour le client `idClient`, puis affiche un message de confirmation.
-- Ajouter une section « Mes commandes » qui liste les commandes du client (nom du produit et quantité). Elle se charge à l'ouverture de la page, quand le numéro de client change (`@change`) et après chaque commande.
-- Ajouter un bouton « Supprimer » sur chaque commande.
+- Dans `produit.html`, ajouter un bouton « Commander ». Il envoie une commande (quantité `1`) pour le client `lireIdClient()`, puis affiche un message de confirmation.
+- Créer `commandes.html` (même `<head>`, même menu, `aria-current` sur « Mes commandes ») avec :
+  - le champ « Numéro de client », une `ref` `idClient` initialisée avec `lireIdClient()` ;
+  - la liste des commandes du client (nom du produit et quantité), chargée à l'ouverture de la page et quand le numéro change (`@change`), qui enregistre alors le nouveau numéro avec `enregistrerIdClient` ;
+  - un bouton « Supprimer » sur chaque commande.
 
-![Les commandes du client](./ressources/api_vue_commandes.png)
+![Le bouton Commander sur la page d'un produit](./ressources/api_vue_detail.png)
+
+![La page Mes commandes](./ressources/api_vue_commandes.png)
 
 ::: details Besoin d'aide pour les commandes ?
 
 - Le corps envoyé doit reprendre les noms que lit votre contrôleur : si votre `ajouterCommande` utilise `$request->idClient` et `$request->idProduit`, envoyez `{ idClient: ..., idProduit: ..., quantite: 1 }`.
 - Pour afficher le nom du produit d'une commande, votre route doit renvoyer les commandes avec leur produit, c'est le `with('produit')` vu plus haut. Vous accéderez alors au nom par `commande.produit.nom`.
 - Pour supprimer : `fetch("/api/commandes/" + id, { method: "DELETE" })`, puis rechargez la liste des commandes.
-- Une fonction `chargerCommandes()` appelée à trois endroits vaut mieux que trois copies du même `fetch`.
+- Une fonction `chargerCommandes()` appelée à plusieurs endroits vaut mieux que plusieurs copies du même `fetch`.
 - Deux pièges classiques : dans `setup()` on écrit `idClient.value` alors que le template se contente de `idClient` ; et une fonction appelée par le template (`@click`, `@change`) doit figurer dans le `return` pour exister.
+- Les fonctions de `commun.js` s'importent comme `prixTTC` : `import { prixTTC, lireIdClient } from "./commun.js";`.
 
 :::
 
-Votre page fonctionne ? Comparez-la avec la version complète ci-dessous. La vôtre peut être écrite autrement, elle n'en sera pas moins juste.
+::: tip Point de contrôle
 
-::: details Voir le fichier boutique.html complet
+- Sur la page d'un produit, « Commander » affiche le message de confirmation.
+- « Mes commandes » liste la commande, « Supprimer » la retire.
+- Passez au client `2` sur « Mes commandes », commandez un produit, revenez sur « Mes commandes » : le champ affiche toujours `2` et la commande est là. Le numéro a bien voyagé d'une page à l'autre.
 
-```html
+:::
+
+Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un onglet par fichier. La vôtre peut être écrite autrement, elle n'en sera pas moins juste.
+
+::::: details Voir les fichiers complets de la boutique
+
+:::: code-group
+
+```html [liste.html]
 <!DOCTYPE html>
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ma boutique</title>
+    <title>Produits - Ma boutique</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
     <style>
       .produits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
     </style>
   </head>
   <body>
-    <main class="container" id="app">
-      <h1>Ma boutique</h1>
+    <nav class="container">
+      <ul><li><strong>Ma boutique</strong></li></ul>
+      <ul>
+        <li><a href="liste.html" aria-current="page">Produits</a></li>
+        <li><a href="ajouter.html">Ajouter un produit</a></li>
+        <li><a href="commandes.html">Mes commandes</a></li>
+      </ul>
+    </nav>
 
-      <article v-if="produitSelectionne">
-        <header>{{ produitSelectionne.nom }}</header>
-        <img :src="produitSelectionne.lien_image" :alt="produitSelectionne.nom" />
-        <p>{{ produitSelectionne.description }}</p>
-        <p>{{ produitSelectionne.prix }} € HT, soit <strong>{{ prixTTC(produitSelectionne) }} € TTC</strong></p>
-        <footer>
-          <button @click="commander(produitSelectionne)">Commander</button>
-          <button class="secondary" @click="produitSelectionne = null">Fermer</button>
-        </footer>
-      </article>
+    <main class="container" id="app">
+      <h1>Nos produits</h1>
 
       <div class="produits">
         <article v-for="produit in produits" :key="produit.id">
           <img :src="produit.lien_image" :alt="produit.nom" />
           <h3>{{ produit.nom }}</h3>
           <p>{{ prixTTC(produit) }} € TTC</p>
-          <button @click="voirProduit(produit.id)">Voir</button>
+          <a :href="'produit.html?id=' + produit.id" role="button">Voir</a>
         </article>
       </div>
 
-      <h2>Ajouter un produit</h2>
+    </main>
+
+    <script type="module">
+      import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+      import { prixTTC } from "./commun.js";
+
+      createApp({
+        setup() {
+          const produits = ref([]);
+
+          function chargerProduits() {
+            fetch("/api/produits")
+              .then((response) => response.json())
+              .then((data) => (produits.value = data));
+          }
+
+          console.log("Ding ! 🍪 Votre code fonctionne !");
+          chargerProduits();
+
+          return { produits, prixTTC };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
+```
+
+```html [produit.html]
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Produit - Ma boutique</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+  </head>
+  <body>
+    <nav class="container">
+      <ul><li><strong>Ma boutique</strong></li></ul>
+      <ul>
+        <li><a href="liste.html">Produits</a></li>
+        <li><a href="ajouter.html">Ajouter un produit</a></li>
+        <li><a href="commandes.html">Mes commandes</a></li>
+      </ul>
+    </nav>
+
+    <main class="container" id="app">
+      <article v-if="produit">
+        <header><h1>{{ produit.nom }}</h1></header>
+        <img :src="produit.lien_image" :alt="produit.nom" />
+        <p>{{ produit.description }}</p>
+        <p>{{ produit.prix }} € HT, soit <strong>{{ prixTTC(produit) }} € TTC</strong></p>
+        <footer>
+          <button @click="commander">Commander</button>
+          <a href="liste.html" role="button" class="secondary">Retour à la liste</a>
+        </footer>
+      </article>
+      <p v-if="message">{{ message }} <a href="commandes.html">Voir mes commandes</a></p>
+    </main>
+
+    <script type="module">
+      import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+      import { prixTTC, lireIdClient } from "./commun.js";
+
+      createApp({
+        setup() {
+          const produit = ref(null);
+          const message = ref("");
+
+          // produit.html?id=3 : on lit le 3 dans l'adresse de la page
+          const id = new URLSearchParams(window.location.search).get("id");
+
+          fetch("/api/produits/" + id)
+            .then((response) => response.json())
+            .then((data) => (produit.value = data));
+
+          function commander() {
+            fetch("/api/commandes", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ idClient: lireIdClient(), idProduit: produit.value.id, quantite: 1 }),
+            })
+              .then((response) => response.json())
+              .then(() => (message.value = produit.value.nom + " a été commandé 🎉"));
+          }
+
+          return { produit, message, prixTTC, commander };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
+```
+
+```html [ajouter.html]
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ajouter un produit - Ma boutique</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+  </head>
+  <body>
+    <nav class="container">
+      <ul><li><strong>Ma boutique</strong></li></ul>
+      <ul>
+        <li><a href="liste.html">Produits</a></li>
+        <li><a href="ajouter.html" aria-current="page">Ajouter un produit</a></li>
+        <li><a href="commandes.html">Mes commandes</a></li>
+      </ul>
+    </nav>
+
+    <main class="container" id="app">
+      <h1>Ajouter un produit</h1>
       <form @submit.prevent="ajouterProduit">
         <input v-model="nouveauProduit.nom" placeholder="Nom" required />
         <input v-model="nouveauProduit.description" placeholder="Description" required />
@@ -1109,14 +1357,60 @@ Votre page fonctionne ? Comparez-la avec la version complète ci-dessous. La vô
         </div>
         <button type="submit">Ajouter</button>
       </form>
+    </main>
 
-      <h2>Mes commandes</h2>
+    <script type="module">
+      import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+
+      createApp({
+        setup() {
+          const nouveauProduit = ref({ nom: "", description: "", lien_image: "https://picsum.photos/300/200", prix: null, tva: 20 });
+
+          function ajouterProduit() {
+            fetch("/api/produits", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify(nouveauProduit.value),
+            })
+              .then((response) => response.json())
+              .then((data) => (window.location.href = "produit.html?id=" + data.id));
+          }
+
+          return { nouveauProduit, ajouterProduit };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
+```
+
+```html [commandes.html]
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mes commandes - Ma boutique</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
+  </head>
+  <body>
+    <nav class="container">
+      <ul><li><strong>Ma boutique</strong></li></ul>
+      <ul>
+        <li><a href="liste.html">Produits</a></li>
+        <li><a href="ajouter.html">Ajouter un produit</a></li>
+        <li><a href="commandes.html" aria-current="page">Mes commandes</a></li>
+      </ul>
+    </nav>
+
+    <main class="container" id="app">
+      <h1>Mes commandes</h1>
       <label>
         Numéro de client
-        <input v-model.number="idClient" type="number" min="1" @change="chargerCommandes" />
+        <input v-model.number="idClient" type="number" min="1" @change="changerClient" />
       </label>
-      <p v-if="message">{{ message }}</p>
-      <table>
+      <p v-if="commandes.length === 0">Aucune commande pour ce client.</p>
+      <table v-else>
         <tr v-for="commande in commandes" :key="commande.id">
           <td>{{ commande.produit.nom }}</td>
           <td>x {{ commande.quantite }}</td>
@@ -1127,61 +1421,12 @@ Votre page fonctionne ? Comparez-la avec la version complète ci-dessous. La vô
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+      import { lireIdClient, enregistrerIdClient } from "./commun.js";
 
       createApp({
         setup() {
-          const produits = ref([]);
-          const produitSelectionne = ref(null);
-          const nouveauProduit = ref(produitVide());
-          const idClient = ref(1);
+          const idClient = ref(lireIdClient());
           const commandes = ref([]);
-          const message = ref("");
-
-          function chargerProduits() {
-            fetch("/api/produits")
-              .then((response) => response.json())
-              .then((data) => (produits.value = data));
-          }
-
-          function prixTTC(produit) {
-            return (produit.prix * (1 + produit.tva / 100)).toFixed(2);
-          }
-
-          function voirProduit(id) {
-            fetch("/api/produits/" + id)
-              .then((response) => response.json())
-              .then((data) => (produitSelectionne.value = data));
-          }
-
-          function produitVide() {
-            return { nom: "", description: "", lien_image: "https://picsum.photos/300/200", prix: null, tva: 20 };
-          }
-
-          function ajouterProduit() {
-            fetch("/api/produits", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify(nouveauProduit.value),
-            })
-              .then((response) => response.json())
-              .then((data) => {
-                produits.value.push(data);
-                nouveauProduit.value = produitVide();
-              });
-          }
-
-          function commander(produit) {
-            fetch("/api/commandes", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify({ idClient: idClient.value, idProduit: produit.id, quantite: 1 }),
-            })
-              .then((response) => response.json())
-              .then(() => {
-                message.value = produit.nom + " a été commandé 🎉";
-                chargerCommandes();
-              });
-          }
 
           function chargerCommandes() {
             fetch("/api/commandes/" + idClient.value)
@@ -1189,19 +1434,19 @@ Votre page fonctionne ? Comparez-la avec la version complète ci-dessous. La vô
               .then((data) => (commandes.value = data));
           }
 
+          function changerClient() {
+            enregistrerIdClient(idClient.value);
+            chargerCommandes();
+          }
+
           function supprimerCommande(id) {
             fetch("/api/commandes/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
               .then(() => chargerCommandes());
           }
 
-          console.log("Ding ! 🍪 Votre code fonctionne !");
-          chargerProduits();
           chargerCommandes();
 
-          return {
-            produits, produitSelectionne, nouveauProduit, idClient, commandes, message,
-            prixTTC, voirProduit, ajouterProduit, commander, chargerCommandes, supprimerCommande,
-          };
+          return { idClient, commandes, changerClient, supprimerCommande };
         },
       }).mount("#app");
     </script>
@@ -1209,11 +1454,33 @@ Votre page fonctionne ? Comparez-la avec la version complète ci-dessous. La vô
 </html>
 ```
 
-:::
+```js [commun.js]
+// Ce qui sert à plusieurs pages de la boutique
+
+export function prixTTC(produit) {
+  return (produit.prix * (1 + produit.tva / 100)).toFixed(2);
+}
+
+export function lireIdClient() {
+  return Number(localStorage.getItem("idClient") ?? 1);
+}
+
+export function enregistrerIdClient(id) {
+  localStorage.setItem("idClient", id);
+}
+```
+
+::::
+
+:::::
 
 Votre boutique est complète, c'est le moment de faire un commit.
 
-## Créer un client
+## Les clients
+
+Dernières routes : créer un client, puis l'authentifier. Elles se testent dans Postman, leur utilisation dans la boutique est proposée en bonus.
+
+### Créer un client
 
 Nous allons maintenant créer une route qui va nous permettre de créer un client. Pour cela nous allons utiliser la méthode `creerClient()` qui permet de créer un client.
 
@@ -1250,7 +1517,7 @@ HTTP/1.1 422 Unprocessable Content
 
 :::
 
-## Authentification d'un client
+### Authentifier un client
 
 Nous allons maintenant créer une route qui va nous permettre d'authentifier un client. Pour cela nous allons utiliser la méthode `authentifierClient()` qui permet d'authentifier un client.
 
@@ -1290,9 +1557,10 @@ HTTP/1.1 401 Unauthorized
 
 Quelques pistes pour la boutique, sans aide cette fois :
 
-- Une vraie connexion : remplacez le champ « Numéro de client » par un formulaire email / mot de passe qui appelle votre route `POST /api/client/authentification`. En cas de succès, gardez le client renvoyé dans une `ref` et utilisez son `id` ; en cas de `401`, affichez le message d'erreur (regardez `response.ok` ou `response.status` avant le `.json()`).
+- Une vraie connexion : une nouvelle page `connexion.html` (et son entrée dans le menu) avec un formulaire email / mot de passe qui appelle votre route `POST /api/client/authentification`. En cas de succès, enregistrez l'`id` du client renvoyé avec `enregistrerIdClient` : les autres pages le reliront sans changement. En cas de `401`, affichez le message d'erreur (regardez `response.ok` ou `response.status` avant le `.json()`).
+- Une page `inscription.html` qui appelle votre route de création d'un client.
 - Choisir la quantité avant de commander.
-- Afficher le total des commandes du client avec `computed`, qui s'importe en plus de `ref` : `import { createApp, ref, computed } from ...`.
+- Afficher le total des commandes du client sur `commandes.html` avec `computed`, qui s'importe en plus de `ref` : `import { createApp, ref, computed } from ...`.
 - Si vous faites la partie Sanctum ci-dessous : envoyez le token dans chaque requête avec l'en-tête `Authorization: "Bearer " + token`.
 
 ## Paginer la liste des produits
@@ -1417,17 +1685,17 @@ HTTP/1.1 422 Unprocessable Content
 
 ### La boutique : Précédent / Suivant
 
-Rechargez votre boutique. Plus aucun produit ! La console (<kbd>F12</kbd>) affiche `Cannot read properties of null (reading 'id')`.
+Rechargez la liste de votre boutique (`liste.html`). Plus aucun produit ! La console (<kbd>F12</kbd>) affiche `Cannot read properties of null (reading 'id')`.
 
 ::: details Question : pourquoi la boutique ne fonctionne plus ?
 
-La boutique attendait un **tableau** de produits, elle reçoit maintenant un **objet**. `produits.value = data` range tout l'objet dans `produits`, et le `v-for` parcourt alors ses valeurs : `2`, le tableau `data`, des URL, `null`… Sur `null`, `produit.id` plante.
+La page attendait un **tableau** de produits, elle reçoit maintenant un **objet**. `produits.value = data` range tout l'objet dans `produits`, et le `v-for` parcourt alors ses valeurs : `2`, le tableau `data`, des URL, `null`… Sur `null`, `produit.id` plante.
 
 C'est le revers d'une API : changer le format d'une réponse casse **tous** ses clients (la boutique, l'application mobile…). Dans une vraie API publique, on éviterait de le faire sans prévenir.
 
 :::
 
-Adaptons `chargerProduits` : elle reçoit le numéro de la page à charger, et range les trois clés utiles. Il faut aussi deux nouvelles `ref`, `page` et `dernierePage` :
+Adaptons `chargerProduits`, dans `liste.html` : elle reçoit le numéro de la page à charger, et range les trois clés utiles. Il faut aussi deux nouvelles `ref`, `page` et `dernierePage` :
 
 ```js
 const page = ref(1);
@@ -1481,7 +1749,7 @@ La boutique affiche 6 produits et « Page 1 / 3 » (selon votre nombre de produi
 
 :::
 
-Un dernier détail : `ajouterProduit` fait toujours un `produits.value.push(data)`. Le nouveau produit s'affiche donc en bas de la page courante, alors qu'en base il est à la fin, sur la dernière page. Ce n'est pas grave, au prochain changement de page il retrouve sa place.
+Aucune autre page n'a eu besoin d'être touchée : elles n'appellent pas `GET /api/produits`, la pagination ne les regarde pas.
 
 N'oubliez pas de faire un commit.
 
@@ -1490,7 +1758,7 @@ git add .
 git commit -m "Pagination de la liste des produits (API et boutique VueJS)"
 ```
 
-## Aller plus loin
+## Aller plus loin : sécuriser l'API avec Sanctum
 
 Pour aller plus loin dans la partie API, vous pouvez :
 
@@ -1639,11 +1907,11 @@ Nous avons maintenant terminé la partie API. Nous avons vu comment créer des r
 
 En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
 
-Avec `boutique.html` vous avez également écrit votre premier client : une interface VueJS qui ne connaît de votre application que ses routes et son JSON. C'est tout l'intérêt d'une API, une application mobile pourra demain consommer exactement les mêmes routes.
+Avec la boutique de `public/boutique/` vous avez également écrit votre premier client : une interface VueJS, une page par écran, qui ne connaît de votre application que ses routes et son JSON. C'est tout l'intérêt d'une API, une application mobile pourra demain consommer exactement les mêmes routes.
 
 Côté client, la suite :
 
-- VueJS pour le web : [créer une application Web complète avec VueJS 3](/tp/vuejs3/application.md) (Vite, composants, routeur).
+- VueJS pour le web : [créer une application Web complète avec VueJS 3](/tp/vuejs3/application.md) (Vite, composants, routeur). Le menu recopié dans chaque page y devient un composant, écrit une seule fois.
 - Flutter pour le mobile.
 
 Vous avez un exemple d'application [Flutter utilisant une API](/tp/flutter/sample_code.md). Vous pouvez vous en inspirer pour réaliser votre application.
