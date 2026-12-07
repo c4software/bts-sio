@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="font-variant-ligatures:none" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" width="900" height="470" viewBox="0 0 900 470"><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="arrowb" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="arrowg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker></defs>
+<rect width="900" height="470" rx="12" fill="#ffffff"/>
+<!-- navigateur -->
+<rect x="300" y="20" width="300" height="62" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+<text x="450" y="45" text-anchor="middle" font-weight="600" fill="#0f172a">Le navigateur</text>
+<text x="450" y="66" text-anchor="middle" font-size="12" fill="#475569" font-family="ui-monospace, monospace">http://localhost:5500/liste.html</text>
+<!-- fleche 1 : les pages -->
+<path d="M300,51 H230 V188" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="240" y="112" font-size="12" fill="#0f172a">① les pages</text>
+<text x="240" y="128" font-size="11" fill="#475569">HTML, commun.js</text>
+<!-- fleche 2 : fetch -->
+<path d="M600,42 H690 V188" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowb)"/>
+<text x="700" y="122" font-size="12" fill="#0f172a">② fetch(API + "/produits")</text>
+<!-- fleche 3 : JSON -->
+<path d="M650,188 V62 H602" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowg)"/>
+<text x="640" y="140" text-anchor="end" font-size="12" fill="#0f172a">③ JSON</text>
+<text x="640" y="156" text-anchor="end" font-size="11" fill="#475569">+ Access-Control-Allow-Origin</text>
+<!-- dossier ma-boutique -->
+<rect x="20" y="170" width="860" height="250" rx="12" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="34" y="160" width="118" height="20" fill="#ffffff"/>
+<text x="40" y="175" font-weight="600" fill="#0f172a" font-family="ui-monospace, monospace">ma-boutique/</text>
+<!-- client -->
+<rect x="45" y="190" width="370" height="210" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+<text x="65" y="216" font-weight="600" font-size="15" fill="#0f172a"><tspan font-family="ui-monospace, monospace">client/</tspan>   la boutique VueJS</text>
+<g font-size="12" fill="#0f172a">
+<rect x="65" y="228" width="330" height="104" rx="6" fill="#fff" stroke="#cbd5e1"/>
+<text x="80" y="249" font-family="ui-monospace, monospace">liste.html</text><text x="215" y="249" fill="#475569">la liste des produits</text>
+<text x="80" y="268" font-family="ui-monospace, monospace">produit.html</text><text x="215" y="268" fill="#475569">le détail, « Commander »</text>
+<text x="80" y="287" font-family="ui-monospace, monospace">ajouter.html</text><text x="215" y="287" fill="#475569">le formulaire d'ajout</text>
+<text x="80" y="306" font-family="ui-monospace, monospace">commandes.html</text><text x="215" y="306" fill="#475569">les commandes d'un client</text>
+<text x="80" y="325" font-family="ui-monospace, monospace">commun.js</text><text x="215" y="325" fill="#475569">l'adresse de l'API (API)</text>
+</g>
+<text x="65" y="359" font-size="12" fill="#0f172a">Serveur : <tspan font-family="ui-monospace, monospace">php -S localhost:5500</tspan></text>
+<text x="65" y="382" font-size="12" fill="#475569">Son propre dépôt Git, aucune ligne de PHP</text>
+<!-- api -->
+<rect x="485" y="190" width="370" height="210" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="505" y="216" font-weight="600" font-size="15" fill="#0f172a"><tspan font-family="ui-monospace, monospace">api/</tspan>   le projet Laravel</text>
+<g font-size="12" fill="#0f172a">
+<rect x="505" y="228" width="330" height="104" rx="6" fill="#fff" stroke="#93c5fd"/>
+<text x="520" y="249" font-family="ui-monospace, monospace">routes/api.php</text><text x="702" y="249" fill="#475569">les routes</text>
+<text x="520" y="268" font-family="ui-monospace, monospace">app/Http/Controllers/</text><text x="702" y="268" fill="#475569">la logique</text>
+<text x="520" y="287" font-family="ui-monospace, monospace">app/Models/</text><text x="702" y="287" fill="#475569">les modèles</text>
+<text x="520" y="306" font-family="ui-monospace, monospace">config/cors.php</text><text x="702" y="306" fill="#475569">les origines autorisées</text>
+<text x="520" y="325" font-family="ui-monospace, monospace">.env</text><text x="702" y="325" fill="#475569">la base de données</text>
+</g>
+<text x="505" y="359" font-size="12" fill="#0f172a">Serveur : <tspan font-family="ui-monospace, monospace">php artisan serve</tspan> (port 8000)</text>
+<text x="505" y="382" font-size="12" fill="#475569">Son propre dépôt Git, aucune page HTML</text>
+<!-- legende -->
+<text x="450" y="450" text-anchor="middle" font-size="12" fill="#0f172a">Deux dossiers, deux serveurs, deux origines : le client ne connaît de l'API que son adresse.</text>
+</svg>
