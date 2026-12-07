@@ -48,7 +48,7 @@ Pourquoi préférer une API « JSON / XML » à un retour HTML basic ? Tout simp
 
 ![Une API, plusieurs clients](./ressources/api_architecture.svg)
 
-Pour que cette API serve à quelque chose, nous allons aussi écrire un client : une petite boutique en VueJS. Une page par fonctionnalité : la liste, le détail d'un produit, l'ajout, les commandes. Nous la compléterons à chaque nouvelle route. Voici ce que donne la liste des produits une fois terminée :
+Pour que cette API serve à quelque chose, nous allons aussi écrire un client : une petite boutique en VueJS, dans un dossier à part, à côté du projet Laravel. Une page par fonctionnalité : la liste, le détail d'un produit, l'ajout, les commandes. Nous la compléterons à chaque nouvelle route. Voici ce que donne la liste des produits une fois terminée :
 
 ![La boutique VueJS, la liste des produits](./ressources/api_vue_liste.png)
 
@@ -453,9 +453,9 @@ Le mot important est **asynchrone**. Jusqu'ici, quand vous écriviez une ligne d
 C'est pour cela que `fetch` ne renvoie pas la réponse, mais une **promesse** (_Promise_) : « je vous donnerai la réponse quand elle sera là ». Avec `.then(...)`, vous donnez la fonction à exécuter **à ce moment-là**. Ce n'est pas vous qui l'appelez, c'est le navigateur, quand la réponse arrive.
 
 ```js
-fetch("/api/produits")                       // 1. part tout de suite, renvoie une promesse
-  .then((response) => response.json())       // 3. la réponse est là : on lit son JSON (encore une promesse)
-  .then((data) => (produits.value = data));  // 4. le JSON est lu : on le range dans la page
+fetch("http://localhost:8000/api/produits") // 1. part tout de suite, renvoie une promesse
+  .then((response) => response.json())        // 3. la réponse est là : on lit son JSON (encore une promesse)
+  .then((data) => (produits.value = data));   // 4. le JSON est lu : on le range dans la page
 
 console.log("Je m'affiche AVANT les produits"); // 2. exécuté sans attendre la réponse
 ```
@@ -507,19 +507,21 @@ Les deux dernières lignes du tableau n'ont donc pas d'équivalent Blade : réag
 
 :::
 
-Pas de `npm`, pas de Vite, pas de second projet à lancer : la boutique est un dossier `public/boutique/`. Laravel sert le contenu de `public/` tel quel, vos pages seront donc sur le même serveur que l'API. Pour le style, nous utilisons [Pico CSS](https://picocss.com/) : une balise `<link>` et vos balises HTML sont présentables sans écrire de CSS.
+Pas de `npm`, pas de Vite : la boutique est un simple dossier de fichiers HTML. Mais ce dossier ne va **pas** dans le projet Laravel. La boutique est un client, au même titre qu'une application mobile : elle vit à côté, dans son propre dossier, et ne connaît de Laravel que l'adresse de son API. Pour le style, nous utilisons [Pico CSS](https://picocss.com/) : une balise `<link>` et vos balises HTML sont présentables sans écrire de CSS.
 
 ### Une page par fonctionnalité
 
 On pourrait tout empiler dans une seule page, mais le `setup()` finirait à plusieurs centaines de lignes. Nous allons plutôt faire une page par fonctionnalité : chacune a son propre code et n'appelle que les routes dont elle a besoin.
 
 ```
-public/boutique/
-├── liste.html       → GET /api/produits          (la liste des produits)
-├── produit.html     → GET /api/produits/{id}     (le détail, et le bouton « Commander »)
-├── ajouter.html     → POST /api/produits         (le formulaire d'ajout)
-├── commandes.html   → GET et DELETE /api/commandes (les commandes d'un client)
-└── commun.js        → les fonctions utilisées par plusieurs pages
+mes-projets/
+├── mon-premier-projet/   → l'API Laravel (le serveur)
+└── boutique/             → la boutique VueJS (le client)
+    ├── liste.html        → GET /api/produits            (la liste des produits)
+    ├── produit.html      → GET /api/produits/{id}       (le détail, et le bouton « Commander »)
+    ├── ajouter.html      → POST /api/produits           (le formulaire d'ajout)
+    ├── commandes.html    → GET et DELETE /api/commandes (les commandes d'un client)
+    └── commun.js         → ce qui sert à plusieurs pages (l'adresse de l'API, des fonctions)
 ```
 
 Vous connaissez déjà ça avec Blade : une vue par écran. Et quand un bug se cache sur « Mes commandes », vous savez où chercher. Les pages se suivent grâce à un menu, identique en haut de chacune.
@@ -528,7 +530,15 @@ Nous les créerons au fil des routes : `liste.html` tout de suite, les autres pl
 
 ### La page de départ
 
-Créez le dossier `public/boutique/`, puis le fichier `public/boutique/liste.html` avec le contenu suivant :
+Créez un dossier `boutique/` **à côté** de votre projet Laravel, pas dedans (voir l'arborescence ci-dessus). C'est un projet à part entière : donnez-lui son propre dépôt Git.
+
+```sh
+mkdir boutique
+cd boutique
+git init
+```
+
+Ouvrez ce dossier dans votre éditeur, puis créez le fichier `liste.html` avec le contenu suivant :
 
 ```html
 <!DOCTYPE html>
@@ -584,30 +594,70 @@ Quelques explications sur ce code :
 
 La règle `.produits` servira à afficher les produits en grille.
 
-::: tip Point de contrôle
+### Lancer la boutique
 
-Votre serveur Laravel tourne (`php artisan serve`) ? Ouvrez `http://localhost:8000/boutique/liste.html` : le menu et le titre « Nos produits » s'affichent, et la console du navigateur (<kbd>F12</kbd>) montre `Ding ! 🍪 Votre code fonctionne !`.
+La boutique a besoin de son propre serveur web, qui envoie ses fichiers au navigateur. Pas besoin d'installer quoi que ce soit : PHP en contient un. Ouvrez un **second terminal**, placez-vous dans le dossier `boutique/` et lancez :
 
-Les liens « Ajouter un produit » et « Mes commandes » mènent pour l'instant à une erreur 404 : ces pages n'existent pas encore.
+```sh
+php -S localhost:5500
+```
+
+`php -S` démarre le serveur web intégré à PHP, qui sert les fichiers du dossier courant tels quels. Nous n'écrirons pas une ligne de PHP dans la boutique : c'est juste un serveur pratique, puisque PHP est déjà installé.
+
+Vous avez maintenant deux terminaux, à laisser ouverts pendant tout le TP :
+
+| Terminal | Dossier               | Commande                  | Adresse                 | Rôle                |
+| -------- | --------------------- | ------------------------- | ----------------------- | ------------------- |
+| 1        | `mon-premier-projet/` | `php artisan serve`       | `http://localhost:8000` | L'API (le serveur)  |
+| 2        | `boutique/`           | `php -S localhost:5500`   | `http://localhost:5500` | La boutique (le client) |
+
+::: tip Vous utilisez VSCode ?
+
+L'extension [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) remplace le second terminal : clic droit sur `liste.html`, « Open with Live Server ». Elle utilise aussi le port `5500`, et recharge la page à chaque enregistrement.
 
 :::
 
-::: details Question : pourquoi `/boutique/liste.html` et pas simplement `/boutique` ?
+Ouvrez `http://localhost:5500/liste.html` : le menu et le titre « Nos produits » s'affichent, et la console du navigateur (<kbd>F12</kbd>) montre `Ding ! 🍪 Votre code fonctionne !`.
 
-`php artisan serve` envoie un fichier de `public/` tel quel quand il existe. Pour `/boutique`, il n'y a pas de fichier de ce nom (c'est un dossier) : la requête part donc vers les routes de Laravel, qui répondent par une 404. Nommer le fichier exact évite la question.
+::: tip Point de contrôle
+
+- La page s'affiche sur `http://localhost:5500/liste.html`, avec le message dans la console.
+- `http://localhost:5500` tout court répond une 404 : le serveur cherche un fichier `index.html`, que nous n'avons pas. C'est normal.
+- Les liens « Ajouter un produit » et « Mes commandes » mènent aussi à une 404 : ces pages n'existent pas encore.
 
 :::
 
 ### Afficher les produits
 
-Première utilisation de notre API : la route `GET /api/produits`. Dans `setup()`, on ajoute une fonction `chargerProduits` et on l'appelle tout de suite :
+Première utilisation de notre API : la route `GET /api/produits`. La boutique et l'API ne sont pas sur le même serveur, les `fetch` ont donc besoin de l'adresse complète : `http://localhost:8000/api`. Elle va se retrouver dans une dizaine d'appels, répartis sur quatre pages. Le plus simple est de l'écrire une seule fois, dans un fichier que toutes les pages importent. Créez `commun.js`, à côté de `liste.html` :
+
+```js
+// Ce qui sert à plusieurs pages de la boutique
+
+// L'adresse de l'API : le seul endroit à changer si elle déménage
+export const API = "http://localhost:8000/api";
+```
+
+`export` rend la constante visible des autres fichiers, qui l'importent comme nous importons déjà VueJS. Dans `liste.html`, juste sous l'import de VueJS, ajoutez :
+
+```js
+import { API } from "./commun.js";
+```
+
+::: tip Que se passe-t-il derrière ?
+
+Le `./` de `"./commun.js"` veut dire « à côté de la page » : le navigateur télécharge `http://localhost:5500/commun.js`, comme il télécharge VueJS depuis le CDN. Vous le verrez passer dans l'onglet **Réseau**. L'import ne fonctionne que dans un `<script type="module">`.
+
+:::
+
+Dans `setup()`, on ajoute maintenant une fonction `chargerProduits` et on l'appelle tout de suite :
 
 ```js
 setup() {
   const produits = ref([]);
 
   function chargerProduits() {
-    fetch("/api/produits")
+    fetch(API + "/produits")
       .then((response) => response.json())
       .then((data) => (produits.value = data));
   }
@@ -619,7 +669,7 @@ setup() {
 },
 ```
 
-Le JSON renvoyé par `ProduitsController::liste()` arrive dans `produits.value`.
+`API + "/produits"` donne `http://localhost:8000/api/produits` : l'adresse que vous avez testée dans Postman. Le JSON renvoyé par `ProduitsController::liste()` arrive dans `produits.value`.
 
 ::: tip Une `ref`, c'est une boîte
 
@@ -652,17 +702,15 @@ Les noms utilisés (`nom`, `lien_image`, `prix`) sont ceux des colonnes de votre
 
 ::: details Question : pourquoi `:src` et pas simplement `src` ?
 
-Sans le `:`, l'attribut garde sa valeur telle quelle : le navigateur cherche une image dont l'adresse est le texte `produit.lien_image`. Essayez ! L'image est cassée, et l'onglet **Réseau** montre une requête vers `/boutique/produit.lien_image`, en erreur 404.
+Sans le `:`, l'attribut garde sa valeur telle quelle : le navigateur cherche une image dont l'adresse est le texte `produit.lien_image`. Essayez ! L'image est cassée, et l'onglet **Réseau** montre une requête vers `http://localhost:5500/produit.lien_image`, en erreur 404.
 
 Avec le `:`, VueJS calcule `produit.lien_image` et met le résultat (l'URL de l'image) dans l'attribut. N'oubliez pas de remettre le `:` après l'essai.
 
 :::
 
-::: details Question : pourquoi `/api/produits` et pas `http://localhost:8000/api/produits` ?
+::: details Question : pourquoi une constante `API`, et pas l'adresse écrite dans chaque `fetch` ?
 
-Parce que la page et l'API sont sur le même serveur. Une adresse qui commence par `/` est complétée par le navigateur avec le serveur de la page. Autre avantage : si vous déployez demain sur `https://ma-boutique.fr`, vous n'avez rien à changer.
-
-Si votre page était ailleurs (un fichier ouvert en double-cliquant, un projet Vite sur le port `5173`), le navigateur appliquerait la règle **CORS** (_Cross-Origin Resource Sharing_, partage entre origines différentes) : c'est alors au serveur de dire « j'accepte les requêtes venant de cette origine », dans `config/cors.php` côté Laravel. En restant dans `public/`, la question ne se pose pas.
+À la fin du TP, la boutique fera une dizaine d'appels à l'API, répartis dans quatre pages. Le jour où l'API est mise en ligne, sur `https://api.ma-boutique.fr` par exemple, il suffit de changer une ligne de `commun.js` au lieu de chercher chaque `fetch`.
 
 :::
 
@@ -670,7 +718,7 @@ Rechargez la page.
 
 ::: tip Point de contrôle
 
-La page affiche vos produits avec leur image. Dans l'onglet **Réseau** des outils de développement, la requête vers `/api/produits` passe avec sa réponse JSON : c'est la même que dans Postman.
+La page affiche vos produits avec leur image. Dans l'onglet **Réseau** des outils de développement, la requête vers `http://localhost:8000/api/produits` passe avec sa réponse JSON : c'est la même que dans Postman.
 
 :::
 
@@ -684,6 +732,9 @@ Le réflexe : ouvrez la console (<kbd>F12</kbd>). VueJS y explique presque toujo
 | `[Vue warn]: Property "produits" was accessed during render but is not defined on instance.`          | Le template utilise `produits`, mais vous l'avez oublié dans le `return`.                                            |
 | `TypeError: Assignment to constant variable.`                                                         | Vous avez écrit `produits = data` au lieu de `produits.value = data` : vous essayez de remplacer la boîte.          |
 | Aucun produit, et une erreur 404 ou 500 sur `/api/produits` dans l'onglet **Réseau**                   | Le problème est côté Laravel : testez la route dans Postman.                                                         |
+| `net::ERR_CONNECTION_REFUSED` et `TypeError: Failed to fetch`                                          | Le serveur Laravel ne tourne pas : relancez `php artisan serve` dans le premier terminal.                           |
+| `… has been blocked by CORS policy …`                                                                  | Laravel refuse l'origine de la page. Voir la partie « Deux serveurs, deux origines : CORS » juste après.            |
+| `404 (Not Found)` sur `favicon.ico`                                                                    | Sans importance : le navigateur cherche l'icône de l'onglet, la boutique n'en a pas.                                 |
 
 :::
 
@@ -711,24 +762,112 @@ Vous pouvez supprimer le bouton « Vider ».
 
 :::
 
+### Deux serveurs, deux origines : CORS
+
+Votre boutique fonctionne, mais deux serveurs y participent : la page vient de `http://localhost:5500`, les produits de `http://localhost:8000`. Pour le navigateur, ce sont deux **origines** différentes. Une origine, c'est le trio protocole, nom de domaine et port : il suffit que l'un des trois change.
+
+| Adresse                                | Même origine que `http://localhost:5500` ?               |
+| -------------------------------------- | -------------------------------------------------------- |
+| `http://localhost:5500/produit.html`   | Oui                                                      |
+| `http://localhost:8000/api/produits`   | Non : le port change                                     |
+| `https://localhost:5500/liste.html`    | Non : le protocole change                                |
+| `http://127.0.0.1:5500/liste.html`     | Non : le nom change, même si c'est la même machine       |
+
+Par sécurité, le navigateur applique une règle stricte : une page n'a pas le droit de lire la réponse venant d'une **autre** origine, sauf si cette autre origine l'autorise. Cette autorisation s'appelle **CORS** (_Cross-Origin Resource Sharing_, partage entre origines différentes). Elle passe par un en-tête de la réponse : `Access-Control-Allow-Origin`.
+
+Pourtant votre boutique fonctionne. Qui l'a autorisée ?
+
+::: details Question : qui a autorisé la boutique à lire l'API ?
+
+Laravel. Dans l'onglet **Réseau**, cliquez sur la requête vers `produits`, puis regardez les en-têtes de la réponse :
+
+```
+Access-Control-Allow-Origin: *
+```
+
+Le `*` veut dire « toutes les origines ». Depuis Laravel 11, c'est la règle par défaut pour toutes les routes `api/*` : rien à activer, une API est faite pour être appelée par des clients installés ailleurs.
+
+:::
+
+#### Expérience : fermer la porte
+
+Pour voir CORS à l'œuvre, nous allons autoriser une autre origine que la nôtre. Ouvrez un troisième terminal dans `mon-premier-projet/` (les deux serveurs continuent de tourner) :
+
+```sh
+php artisan config:publish cors
+```
+
+La commande crée `config/cors.php` : la configuration par défaut, que vous pouvez maintenant modifier. Ouvrez-le et remplacez la ligne `allowed_origins` :
+
+```php
+'allowed_origins' => ['https://ma-boutique.fr'],
+```
+
+Rechargez `liste.html`, console ouverte (si rien ne change, arrêtez et relancez `php artisan serve`). Plus aucun produit, et ce message :
+
+```
+Access to fetch at 'http://localhost:8000/api/produits' from origin 'http://localhost:5500'
+has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value
+'https://ma-boutique.fr' that is not equal to the supplied origin.
+```
+
+Maintenant, regardez le terminal de `php artisan serve` : la requête `/api/produits` y apparaît, Laravel l'a bien reçue et y a répondu. Testez aussi la route dans Postman : tout fonctionne.
+
+::: details Question : alors, CORS protège-t-il l'API ?
+
+Non. Le serveur a reçu la requête et a répondu, c'est le **navigateur** qui a refusé de donner la réponse à la page. Postman, `curl` ou une application mobile ne sont pas des navigateurs : ils ignorent cette règle.
+
+CORS protège les **visiteurs** : un site malveillant ouvert dans un onglet ne peut pas lire en douce les données d'une API sur laquelle vous êtes connecté dans un autre onglet. Pour protéger l'API elle-même, il faut l'authentification : c'est le rôle de Sanctum, en fin de TP.
+
+:::
+
+Rouvrez la porte, mais seulement pour votre boutique :
+
+```php
+'allowed_origins' => ['http://localhost:5500'],
+```
+
+Rechargez : les produits reviennent, et l'en-tête de la réponse vaut maintenant `Access-Control-Allow-Origin: http://localhost:5500`. C'est la bonne pratique en production : lister les vraies origines de ses clients web plutôt que `*`. Le jour où la boutique passera sous Vite (port `5173`), il faudra ajouter son origine dans cette liste.
+
+::: tip Point de contrôle
+
+- Avec `https://ma-boutique.fr`, la console affiche l'erreur CORS et la page reste vide.
+- Avec `http://localhost:5500`, les produits s'affichent.
+- Ouvrez `http://127.0.0.1:5500/liste.html` : selon votre système, la page ne s'ouvre pas du tout, ou s'ouvre avec l'erreur CORS, car `127.0.0.1` n'est pas `localhost` pour le navigateur. Utilisez toujours `localhost`.
+
+:::
+
+Une dernière expérience, pour comprendre pourquoi la boutique a besoin de son propre serveur.
+
+::: details Question : et si on ouvrait `liste.html` en double-cliquant dessus ?
+
+Essayez ! L'adresse de la page commence alors par `file://`, et la page affiche <code v-pre>{{ produit.nom }}</code> tel quel. La console explique pourquoi :
+
+```
+Access to script at 'file:///…/boutique/commun.js' from origin 'null' has been blocked by CORS policy:
+Cross origin requests are only supported for protocol schemes: … http, https, …
+```
+
+Une page ouverte depuis le disque n'a pas de vraie origine (`null`), et le navigateur refuse qu'elle importe un autre fichier, même voisin. Sans `commun.js`, VueJS ne démarre pas. C'est pour cela que la boutique a besoin d'un serveur web, même tout simple.
+
+:::
+
 ### Le prix TTC
 
 Votre API renvoie un prix HT et un taux de TVA. Le prix TTC, c'est un calcul, donc il se fait en JavaScript, dans une fonction appelée depuis le template.
 
-Deux pages auront besoin de ce calcul : la liste, puis le détail du produit. Au lieu de copier la fonction de page en page, rangeons-la dans un fichier partagé, `public/boutique/commun.js` :
+Deux pages auront besoin de ce calcul : la liste, puis le détail du produit. Recopiée de page en page, la fonction double le travail à chaque correction. Ajoutez-la donc dans `commun.js`, sous la constante `API` :
 
 ```js
-// Ce qui sert à plusieurs pages de la boutique
-
 export function prixTTC(produit) {
   // à vous d'écrire le calcul
 }
 ```
 
-`export` rend la fonction visible des autres pages, qui l'importent comme nous importons déjà VueJS. Dans `liste.html`, juste sous l'import de VueJS :
+Dans `liste.html`, l'import récupère maintenant les deux :
 
 ```js
-import { prixTTC } from "./commun.js";
+import { API, prixTTC } from "./commun.js";
 ```
 
 C'est à vous de jouer ! En trois temps :
@@ -765,20 +904,21 @@ return { produits, prixTTC };
 
 :::
 
-::: tip Que se passe-t-il derrière ?
-
-Le `./` de `"./commun.js"` veut dire « à côté de la page » : le navigateur télécharge `http://localhost:8000/boutique/commun.js`, comme il télécharge VueJS depuis le CDN. Vous le verrez passer dans l'onglet **Réseau**. L'import ne fonctionne que dans un `<script type="module">`.
-
-:::
-
 ### Point étape : Git
 
-Et Git ? Vous avez oublié de faire un commit ? Pas de panique, vous pouvez toujours faire un commit avec les fichiers modifiés.
+Et Git ? Vous avez oublié de faire un commit ? Pas de panique, vous pouvez toujours faire un commit avec les fichiers modifiés. Vous avez maintenant **deux** projets, donc deux dépôts : un commit dans chacun.
 
 ```sh
+# Dans mon-premier-projet/ (l'API)
 git add .
-git commit -m "Ajout de la liste des produits (API et boutique VueJS)"
+git commit -m "Ajout de la liste des produits"
+
+# Dans boutique/ (le client)
+git add .
+git commit -m "Ajout de la liste des produits"
 ```
+
+Ce sera le cas à chaque point étape : un commit côté API, un commit côté boutique.
 
 ## Le détail d'un produit
 
@@ -838,7 +978,7 @@ Cliquez sur « Voir » : vous obtenez une 404, c'est normal, la page n'existe pa
 
 #### 2. La page
 
-Créez `public/boutique/produit.html` avec le contenu suivant. Vous y retrouvez le même `<head>` et le même menu que dans `liste.html` (sans `aria-current` : cette page n'a pas d'entrée dans le menu).
+Créez `produit.html` (dans `boutique/`) avec le contenu suivant. Vous y retrouvez le même `<head>` et le même menu que dans `liste.html` (sans `aria-current` : cette page n'a pas d'entrée dans le menu).
 
 ```html
 <!DOCTYPE html>
@@ -865,7 +1005,7 @@ Créez `public/boutique/produit.html` avec le contenu suivant. Vous y retrouvez 
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
-      import { prixTTC } from "./commun.js";
+      import { API, prixTTC } from "./commun.js";
 
       createApp({
         setup() {
@@ -874,7 +1014,7 @@ Créez `public/boutique/produit.html` avec le contenu suivant. Vous y retrouvez 
           // produit.html?id=3 : on lit le 3 dans l'adresse de la page
           const id = new URLSearchParams(window.location.search).get("id");
 
-          fetch("/api/produits/" + id)
+          fetch(API + "/produits/" + id)
             .then((response) => response.json())
             .then((data) => (produit.value = data));
 
@@ -890,7 +1030,7 @@ Ce qui est nouveau :
 
 - `ref(null)` : cette fois la boîte contient un seul produit, et elle est vide (`null`) tant que l'API n'a pas répondu.
 - `window.location.search` contient la fin de l'adresse de la page (`?id=3`), et `URLSearchParams` sait en extraire chaque paramètre. C'est l'équivalent de `$request->id` côté Laravel.
-- Le `fetch` est le même que dans la liste, avec l'identifiant au bout de l'URL : c'est votre route `GET /api/produits/{id}`.
+- Le `fetch` est le même que dans la liste (avec `API`, importée de `commun.js` comme `prixTTC`), et l'identifiant au bout de l'URL : c'est votre route `GET /api/produits/{id}`.
 
 #### 3. L'affichage
 
@@ -1011,7 +1151,7 @@ HTTP/1.1 200 OK
 Jusqu'ici nous n'avons fait que lire (`GET`). Créer un produit demande d'envoyer des données : `POST /api/produits` avec un corps en JSON, comme dans Postman. Avec `fetch` cela se passe dans un second paramètre :
 
 ```js
-fetch("/api/produits", {
+fetch(API + "/produits", {
   method: "POST",
   headers: { "Content-Type": "application/json", Accept: "application/json" },
   body: JSON.stringify(nouveauProduit.value),
@@ -1025,11 +1165,11 @@ Décortiquons ces quelques lignes :
 - `Accept` : « je veux du JSON en retour ». En cas d'erreur de validation, Laravel répondra en JSON au lieu de tenter une redirection.
 - `body` : les données, transformées en texte JSON par `JSON.stringify`.
 
-Le formulaire aura sa propre page, `public/boutique/ajouter.html`, celle du lien « Ajouter un produit » du menu. Nous la construisons en deux temps : le formulaire, puis l'envoi à l'API.
+Le formulaire aura sa propre page, `ajouter.html`, celle du lien « Ajouter un produit » du menu. Nous la construisons en deux temps : le formulaire, puis l'envoi à l'API.
 
 #### 1. La page et son formulaire
 
-Créez `public/boutique/ajouter.html` avec le contenu suivant. Cette fois, c'est le lien « Ajouter un produit » du menu qui porte `aria-current="page"`.
+Créez `ajouter.html` avec le contenu suivant. Cette fois, c'est le lien « Ajouter un produit » du menu qui porte `aria-current="page"`.
 
 ```html
 <!DOCTYPE html>
@@ -1066,6 +1206,7 @@ Créez `public/boutique/ajouter.html` avec le contenu suivant. Cette fois, c'est
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+      import { API } from "./commun.js";
 
       createApp({
         setup() {
@@ -1131,7 +1272,7 @@ Le formulaire est prêt et `nouveauProduit` contient tout ce qu'il faut. C'est �
 
 ```js
 function ajouterProduit() {
-  fetch("/api/produits", {
+  fetch(API + "/produits", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(nouveauProduit.value),
@@ -1141,7 +1282,7 @@ function ajouterProduit() {
 }
 ```
 
-Pas d'import de `commun.js` dans cette page : elle n'affiche aucun prix TTC.
+Cette page n'importe que `API` de `commun.js` : elle n'affiche aucun prix TTC.
 
 :::
 
@@ -1161,13 +1302,26 @@ Ajoutez un produit depuis `ajouter.html` : vous arrivez sur `produit.html?id=…
 
 :::
 
+::: details Question : dans l'onglet Réseau, deux requêtes pour un seul envoi ?
+
+Juste avant le `POST`, une requête `OPTIONS` vers la même adresse est partie (Chrome l'affiche avec le type « preflight »). C'est encore CORS : avant d'envoyer du JSON à une autre origine, le navigateur demande d'abord la permission au serveur, « acceptez-vous un `POST` avec un `Content-Type: application/json` venant de `http://localhost:5500` ? ». Laravel répond `204` avec les bons en-têtes, et seulement alors le vrai `POST` part.
+
+Un simple `GET` n'a pas besoin de cette question préalable, un `POST` en JSON ou un `DELETE` si. Vous la reverrez avec les commandes.
+
+:::
+
 ### Point étape : Git
 
-Et oui encore un commit…
+Et oui encore un commit… dans les deux projets.
 
 ```sh
+# Dans mon-premier-projet/
 git add .
 git commit -m "Ajout de la route création d'un produit"
+
+# Dans boutique/
+git add .
+git commit -m "Page d'ajout d'un produit"
 ```
 
 ::: tip pourquoi est-ce important ?
@@ -1407,7 +1561,7 @@ Dans `produit.html`, trois ajouts.
 D'abord, l'import de `lireIdClient`, à côté de celui de `prixTTC` :
 
 ```js
-import { prixTTC, lireIdClient } from "./commun.js";
+import { API, prixTTC, lireIdClient } from "./commun.js";
 ```
 
 Ensuite, dans `setup()`, une `ref` pour le message de confirmation et la fonction qui envoie la commande. Les deux rejoignent le `return` :
@@ -1416,7 +1570,7 @@ Ensuite, dans `setup()`, une `ref` pour le message de confirmation et la fonctio
 const message = ref("");
 
 function commander() {
-  fetch("/api/commandes", {
+  fetch(API + "/commandes", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ idClient: lireIdClient(), idProduit: produit.value.id, quantite: 1 }),
@@ -1460,7 +1614,7 @@ Sur la page d'un produit, « Commander » affiche le message. Dans l'onglet **R�
 
 #### Étape 3 : la page « Mes commandes »
 
-Créez `public/boutique/commandes.html` avec le contenu suivant. Le numéro de client et le chargement des commandes sont prêts, il vous restera l'affichage et la suppression.
+Créez `commandes.html` avec le contenu suivant. Le numéro de client et le chargement des commandes sont prêts, il vous restera l'affichage et la suppression.
 
 ```html
 <!DOCTYPE html>
@@ -1493,7 +1647,7 @@ Créez `public/boutique/commandes.html` avec le contenu suivant. Le numéro de c
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
-      import { lireIdClient, enregistrerIdClient } from "./commun.js";
+      import { API, lireIdClient, enregistrerIdClient } from "./commun.js";
 
       createApp({
         setup() {
@@ -1501,7 +1655,7 @@ Créez `public/boutique/commandes.html` avec le contenu suivant. Le numéro de c
           const commandes = ref([]);
 
           function chargerCommandes() {
-            fetch("/api/commandes/" + idClient.value)
+            fetch(API + "/commandes/" + idClient.value)
               .then((response) => response.json())
               .then((data) => (commandes.value = data));
           }
@@ -1559,14 +1713,14 @@ Si `produit` n'apparaît pas dans la réponse, revoyez la partie « Lister les c
 **À vous : la suppression.** Dernière fonctionnalité, un bouton « Supprimer » au bout de chaque ligne :
 
 1. Dans le `<tr>`, ajoutez une cellule avec un bouton : `<button class="outline" @click="supprimerCommande(commande.id)">Supprimer</button>`. Cette fois il y a des parenthèses : on passe l'identifiant de **cette** commande à la fonction.
-2. Dans `setup()`, écrivez la fonction `supprimerCommande(id)` : un `fetch` vers `/api/commandes/` + `id` avec `method: "DELETE"`, puis, dans le `.then`, `chargerCommandes()`.
+2. Dans `setup()`, écrivez la fonction `supprimerCommande(id)` : un `fetch` vers `API + "/commandes/" + id` avec `method: "DELETE"`, puis, dans le `.then`, `chargerCommandes()`.
 3. Ajoutez `supprimerCommande` au `return`.
 
 ::: details Voir l'une des solutions possibles
 
 ```js
 function supprimerCommande(id) {
-  fetch("/api/commandes/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
+  fetch(API + "/commandes/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
     .then(() => chargerCommandes());
 }
 
@@ -1637,14 +1791,14 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
-      import { prixTTC } from "./commun.js";
+      import { API, prixTTC } from "./commun.js";
 
       createApp({
         setup() {
           const produits = ref([]);
 
           function chargerProduits() {
-            fetch("/api/produits")
+            fetch(API + "/produits")
               .then((response) => response.json())
               .then((data) => (produits.value = data));
           }
@@ -1695,7 +1849,7 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
-      import { prixTTC, lireIdClient } from "./commun.js";
+      import { API, prixTTC, lireIdClient } from "./commun.js";
 
       createApp({
         setup() {
@@ -1705,12 +1859,12 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
           // produit.html?id=3 : on lit le 3 dans l'adresse de la page
           const id = new URLSearchParams(window.location.search).get("id");
 
-          fetch("/api/produits/" + id)
+          fetch(API + "/produits/" + id)
             .then((response) => response.json())
             .then((data) => (produit.value = data));
 
           function commander() {
-            fetch("/api/commandes", {
+            fetch(API + "/commandes", {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
               body: JSON.stringify({ idClient: lireIdClient(), idProduit: produit.value.id, quantite: 1 }),
@@ -1762,13 +1916,14 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
+      import { API } from "./commun.js";
 
       createApp({
         setup() {
           const nouveauProduit = ref({ nom: "", description: "", lien_image: "https://picsum.photos/300/200", prix: null, tva: 20 });
 
           function ajouterProduit() {
-            fetch("/api/produits", {
+            fetch(API + "/produits", {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
               body: JSON.stringify(nouveauProduit.value),
@@ -1822,7 +1977,7 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
 
     <script type="module">
       import { createApp, ref } from "https://unpkg.com/vue@3/dist/vue.esm-browser.js";
-      import { lireIdClient, enregistrerIdClient } from "./commun.js";
+      import { API, lireIdClient, enregistrerIdClient } from "./commun.js";
 
       createApp({
         setup() {
@@ -1830,7 +1985,7 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
           const commandes = ref([]);
 
           function chargerCommandes() {
-            fetch("/api/commandes/" + idClient.value)
+            fetch(API + "/commandes/" + idClient.value)
               .then((response) => response.json())
               .then((data) => (commandes.value = data));
           }
@@ -1841,7 +1996,7 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
           }
 
           function supprimerCommande(id) {
-            fetch("/api/commandes/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
+            fetch(API + "/commandes/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
               .then(() => chargerCommandes());
           }
 
@@ -1857,6 +2012,9 @@ Votre boutique fonctionne ? Comparez-la avec la version complète ci-dessous, un
 
 ```js [commun.js]
 // Ce qui sert à plusieurs pages de la boutique
+
+// L'adresse de l'API : le seul endroit à changer si elle déménage
+export const API = "http://localhost:8000/api";
 
 export function prixTTC(produit) {
   return (produit.prix * (1 + produit.tva / 100)).toFixed(2);
@@ -1875,7 +2033,7 @@ export function enregistrerIdClient(id) {
 
 :::::
 
-Votre boutique est complète, c'est le moment de faire un commit.
+Votre boutique est complète, c'est le moment de faire un commit (dans les deux projets).
 
 ## Les clients
 
@@ -2103,7 +2261,7 @@ const page = ref(1);
 const dernierePage = ref(1);
 
 function chargerProduits(numero) {
-  fetch("/api/produits?page=" + numero + "&par_page=6")
+  fetch(API + "/produits?page=" + numero + "&par_page=6")
     .then((response) => response.json())
     .then((data) => {
       produits.value = data.data;
@@ -2166,11 +2324,381 @@ C'est VueJS qui fait le reste : les cartes, le numéro de page et l'état des bo
 
 Aucune autre page n'a eu besoin d'être touchée : elles n'appellent pas `GET /api/produits`, la pagination ne les regarde pas.
 
-N'oubliez pas de faire un commit.
+N'oubliez pas de faire un commit, dans les deux projets.
+
+```sh
+# Dans mon-premier-projet/
+git add .
+git commit -m "Pagination de la liste des produits"
+
+# Dans boutique/
+git add .
+git commit -m "Pagination de la liste des produits"
+```
+
+## Une nouvelle table : les favoris
+
+Votre boutique évolue : les clients veulent mettre des produits de côté, sans les commander tout de suite. Il faut une nouvelle table, `favoris` : un favori relie **un client** à **un produit**.
+
+Au passage, vous allez faire évoluer la base d'un projet qui existe déjà et remettre les modèles à jour : c'est le cas le plus courant en entreprise, on ne repart jamais de zéro.
+
+### La table
+
+Exécutez ce script dans votre base de données, comme celui du début du TP :
+
+```sql
+CREATE TABLE favoris (
+  id int(11) NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  id_client int(11) NOT NULL,
+  id_produit int(11) NOT NULL,
+  UNIQUE KEY favori_unique (id_client, id_produit),
+  CONSTRAINT fk_favori_client FOREIGN KEY (id_client) REFERENCES clients (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_favori_produit FOREIGN KEY (id_produit) REFERENCES produits (id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+```
+
+Les deux clés étrangères relient la table aux clients et aux produits. La ligne `UNIQUE KEY` interdit qu'un même produit soit deux fois dans les favoris d'un même client : retenez-la, elle va nous servir.
+
+### Mettre à jour les modèles
+
+Pour Laravel, la table `favoris` n'existe pas encore : aucun modèle ne la représente. Nous allons relancer le générateur qui a créé les modèles au début du TP.
+
+::: danger Avant de lancer la commande
+
+Le générateur écrit les modèles **à partir de la base de données**. Il ne sait rien de ce que vous avez ajouté à la main dans vos modèles, comme les `use HasApiTokens, HasFactory, Notifiable;` de `Client` et `Produit`.
+
+Faites donc un commit **avant**, côté API. Git vous montrera ensuite exactement ce que la commande a changé.
 
 ```sh
 git add .
-git commit -m "Pagination de la liste des produits (API et boutique VueJS)"
+git commit -m "Avant la mise à jour des modèles"
+```
+
+:::
+
+Lancez maintenant le générateur, comme au début du TP :
+
+```sh
+php artisan code:models
+```
+
+Puis regardez ce qui a changé :
+
+```sh
+git status
+```
+
+```
+	modified:   app/Models/Client.php
+	modified:   app/Models/Produit.php
+Untracked files:
+	app/Models/Favori.php
+```
+
+Un nouveau modèle, `Favori`, et deux modèles modifiés. Regardons `Client` de plus près :
+
+```sh
+git diff app/Models/Client.php
+```
+
+```diff
+ use Illuminate\Database\Eloquent\Collection;
+-use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+-use Illuminate\Notifications\Notifiable;
+-use Laravel\Sanctum\HasApiTokens;
+ …
+  * @property Collection|Commande[] $commandes
++ * @property Collection|Favori[] $favoris
+ …
+ class Client extends Model
+ {
+-	use HasApiTokens, HasFactory, Notifiable;
+-
+ 	protected $table = 'clients';
+ …
++
++	public function favoris()
++	{
++		return $this->hasMany(Favori::class, 'id_client');
++	}
+ }
+```
+
+::: details Question : que nous apprend ce `git diff` ?
+
+- Les lignes en `+` (vertes) sont ce que le générateur a ajouté : la relation `favoris()`. Un client **a plusieurs** favoris (`hasMany`), reliés par la colonne `id_client`. Le générateur l'a déduit tout seul de la clé étrangère.
+- Les lignes en `-` (rouges) sont ce qu'il a supprimé : vos `use` et la ligne `use HasApiTokens, HasFactory, Notifiable;`. Ils n'existent pas dans la base de données, le générateur ne pouvait pas les connaître.
+
+Sans le commit, vous auriez perdu ces lignes sans vous en rendre compte… jusqu'au prochain `db:seed`, qui aurait échoué.
+
+:::
+
+C'est à vous : remettez les lignes supprimées dans `Client.php`, puis faites de même pour `Produit.php` (`git diff app/Models/Produit.php`). Les lignes rouges du `diff` sont exactement celles à recopier.
+
+::: tip Point de contrôle
+
+`git diff app/Models` ne montre plus **aucune** ligne en `-` : seulement les ajouts du générateur (la relation `favoris()` dans `Client` et dans `Produit`). Le nouveau modèle `Favori` contient deux relations, `client()` et `produit()` (`belongsTo` : un favori **appartient à** un client et à un produit), et un `$fillable` avec `id_client` et `id_produit`.
+
+:::
+
+Autre possibilité : ne générer que la nouvelle table, avec `php artisan code:models --table=favoris`. Seul `Favori.php` est créé, rien d'autre n'est touché… mais `Client` et `Produit` ne reçoivent pas leur relation `favoris()`, il faut alors l'écrire à la main (quatre lignes, sur le modèle de `commandes()`). Les deux méthodes se valent : l'important est de savoir ce que fait la commande, et d'avoir un commit avant de la lancer.
+
+### Les routes des favoris
+
+Côté API, trois routes, sur le modèle des commandes :
+
+| Méthode  | Chemin                    | Fonctionnalité                                                     |
+| -------- | ------------------------- | ------------------------------------------------------------------ |
+| `POST`   | `/api/favoris`            | Ajouter un produit aux favoris d'un client (`idClient`, `idProduit` dans le corps) |
+| `GET`    | `/api/favoris/{idClient}` | Les favoris d'un client, chacun avec son produit                   |
+| `DELETE` | `/api/favoris/{idFavori}` | Retirer un favori                                                  |
+
+C'est à vous de jouer ! Créez un contrôleur `FavorisController` avec trois méthodes, `ajouter`, `favorisClient` et `supprimer`, puis déclarez les trois routes dans `routes/api.php`. Testez chacune dans Postman.
+
+::: details Besoin d'aide pour `favorisClient` ?
+
+C'est le moment d'utiliser la relation que le générateur vient d'ajouter : on part du client, on demande ses favoris, et on embarque le produit de chacun avec `with('produit')`, comme pour les commandes.
+
+```php
+Client::find($idClient)->favoris()->with('produit')->get()
+```
+
+:::
+
+::: details Voir l'une des solutions possibles
+
+```php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Client;
+use App\Models\Favori;
+use Illuminate\Http\Request;
+
+class FavorisController extends Controller
+{
+    function ajouter(Request $request){
+        $favori = new Favori();
+        $favori->id_client = $request->idClient;
+        $favori->id_produit = $request->idProduit;
+        $favori->save();
+
+        return response()->json($favori);
+    }
+
+    function favorisClient($idClient){
+        return response()->json(Client::find($idClient)->favoris()->with('produit')->get());
+    }
+
+    function supprimer($idFavori){
+        Favori::destroy($idFavori);
+
+        return response()->json(["message" => "Favori supprimé"]);
+    }
+}
+```
+
+Et dans `routes/api.php` :
+
+```php
+Route::post('/favoris', [FavorisController::class, "ajouter"]);
+Route::get('/favoris/{idClient}', [FavorisController::class, "favorisClient"]);
+Route::delete('/favoris/{idFavori}', [FavorisController::class, "supprimer"]);
+```
+
+:::
+
+Vos routes fonctionnent ? Mettons-les à l'épreuve, avec deux cas que l'on oublie souvent.
+
+**Premier cas : le même favori deux fois.** Envoyez deux fois de suite le même `POST /api/favoris` (même client, même produit). La seconde fois :
+
+```
+HTTP/1.1 500 Internal Server Error
+SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '1-3' for key 'favori_unique'
+```
+
+C'est la `UNIQUE KEY` de la table : la base de données refuse le doublon, et Laravel transforme ce refus en erreur 500. La base est protégée, mais une erreur 500 pour un client qui clique deux fois sur « Ajouter aux favoris », ce n'est pas très accueillant.
+
+Eloquent a une méthode faite pour ça : `firstOrCreate([...])` cherche une ligne qui correspond aux valeurs données, et ne la crée que si elle n'existe pas. Dans les deux cas, elle renvoie le favori. À vous de l'utiliser dans `ajouter`.
+
+::: details Voir l'une des solutions possibles
+
+```php
+function ajouter(Request $request){
+    $favori = Favori::firstOrCreate([
+        'id_client' => $request->idClient,
+        'id_produit' => $request->idProduit,
+    ]);
+
+    return response()->json($favori);
+}
+```
+
+`firstOrCreate` remplit le modèle avec le tableau donné : elle a besoin que `id_client` et `id_produit` soient dans le `$fillable` du modèle. C'est le cas, le générateur l'a écrit pour vous.
+
+:::
+
+**Second cas : un client qui n'existe pas.** Appelez `GET /api/favoris/99` :
+
+```
+HTTP/1.1 500 Internal Server Error
+Call to a member function favoris() on null
+```
+
+`Client::find(99)` ne trouve personne et renvoie `null`, sur lequel on appelle `favoris()`. Remplacez `find` par `findOrFail` : si le client n'existe pas, Laravel s'arrête et répond lui-même une `404`.
+
+```
+HTTP/1.1 404 Not Found
+{"message":"No query results for model [App\\Models\\Client] 99"}
+```
+
+::: tip Point de contrôle
+
+- `POST /api/favoris` renvoie le favori, avec son `id`. Le même envoi une seconde fois renvoie le même favori, sans erreur.
+- `GET /api/favoris/1` renvoie les favoris du client 1, chacun avec un objet `produit`.
+- `GET /api/favoris/99` renvoie une `404`.
+- `DELETE /api/favoris/{idFavori}` retire le favori : il disparaît de la liste.
+
+:::
+
+### Les favoris dans la boutique
+
+Dernière étape, la boutique. Cette fois je vous donne le cahier des charges et quelques pistes : vous avez déjà écrit tout ce qu'il faut pour les commandes.
+
+**Sur `produit.html`**, un bouton « Ajouter aux favoris », à côté de « Commander » :
+
+- Une fonction `ajouterFavori`, sur le modèle de `commander` : un `POST` vers `API + "/favoris"` avec le client (`lireIdClient()`) et le produit.
+- Un message de confirmation : vous pouvez réutiliser la `ref` `message`.
+
+**Sur `commandes.html`**, une section « Mes favoris », sous le tableau des commandes :
+
+- Une `ref` `favoris` et une fonction `chargerFavoris`, appelée à l'ouverture de la page **et** quand le numéro de client change.
+- Un tableau avec, pour chaque favori, le nom du produit (en lien vers sa page `produit.html?id=…`), son prix TTC et un bouton « Retirer ».
+- Une fonction `supprimerFavori(id)`, qui recharge les favoris une fois la suppression faite.
+- Un message « Aucun favori pour ce client. » quand la liste est vide.
+
+![Les favoris sur la page Mes commandes](./ressources/api_vue_favoris.png)
+
+::: details Besoin d'aide ?
+
+- Le nom du produit est dans `favori.produit.nom`, grâce au `with('produit')` de votre route. Même chose pour son prix : `prixTTC(favori.produit)`.
+- `prixTTC` doit être importée de `commun.js` dans `commandes.html`, puis ajoutée au `return`.
+- `changerClient` recharge déjà les commandes : ajoutez-y l'appel à `chargerFavoris()`.
+- Le bouton n'apparaît pas, ou la console parle de `not defined on instance` ? Une fonction ou une `ref` manque dans le `return`.
+
+:::
+
+::: details Voir l'une des solutions possibles
+
+Dans `produit.html`, le bouton (dans le `<footer>`, après « Commander ») :
+
+```html
+<button class="outline" @click="ajouterFavori">Ajouter aux favoris</button>
+```
+
+Et la fonction, à ajouter au `return` :
+
+```js
+function ajouterFavori() {
+  fetch(API + "/favoris", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ idClient: lireIdClient(), idProduit: produit.value.id }),
+  })
+    .then((response) => response.json())
+    .then(() => (message.value = produit.value.nom + " est dans vos favoris ⭐"));
+}
+
+return { produit, message, prixTTC, commander, ajouterFavori };
+```
+
+Dans `commandes.html`, la section, après le tableau des commandes :
+
+```html
+<h2>Mes favoris</h2>
+<p v-if="favoris.length === 0">Aucun favori pour ce client.</p>
+<table v-else>
+  <tr v-for="favori in favoris" :key="favori.id">
+    <td><a :href="'produit.html?id=' + favori.produit.id">{{ favori.produit.nom }}</a></td>
+    <td>{{ prixTTC(favori.produit) }} € TTC</td>
+    <td><button class="outline" @click="supprimerFavori(favori.id)">Retirer</button></td>
+  </tr>
+</table>
+```
+
+Et le script :
+
+```js
+import { API, prixTTC, lireIdClient, enregistrerIdClient } from "./commun.js";
+
+// dans setup()
+const favoris = ref([]);
+
+function chargerFavoris() {
+  fetch(API + "/favoris/" + idClient.value)
+    .then((response) => response.json())
+    .then((data) => (favoris.value = data));
+}
+
+function changerClient() {
+  enregistrerIdClient(idClient.value);
+  chargerCommandes();
+  chargerFavoris();
+}
+
+function supprimerFavori(id) {
+  fetch(API + "/favoris/" + id, { method: "DELETE", headers: { Accept: "application/json" } })
+    .then(() => chargerFavoris());
+}
+
+chargerCommandes();
+chargerFavoris();
+
+return { idClient, commandes, favoris, prixTTC, changerClient, supprimerCommande, supprimerFavori };
+```
+
+:::
+
+Votre page fonctionne ? Saisissez le client `99` dans « Numéro de client », console ouverte.
+
+::: details Question : pourquoi la page plante-t-elle avec le client 99 ?
+
+La console affiche `TypeError: Cannot read properties of undefined (reading 'id')`, et les favoris du client précédent restent affichés.
+
+Votre route répond maintenant `404` pour un client inconnu, avec un objet JSON `{"message": "No query results…"}`. Or `chargerFavoris` range la réponse dans `favoris` sans regarder le code de retour : `favoris` contient un objet au lieu d'une liste, le `v-for` parcourt ses valeurs (le texte du message), et `favori.produit.id` plante. L'affichage s'arrête là, d'où les anciens favoris encore à l'écran.
+
+`fetch` ne considère pas une `404` comme une erreur : c'est à vous de regarder la réponse. `response.ok` vaut `true` pour un code `200` à `299`, `false` sinon :
+
+```js
+fetch(API + "/favoris/" + idClient.value)
+  .then((response) => (response.ok ? response.json() : []))
+  .then((data) => (favoris.value = data));
+```
+
+Si la réponse n'est pas bonne, on range une liste vide : « Aucun favori pour ce client. »
+
+:::
+
+::: tip Point de contrôle
+
+- Sur la page d'un produit, « Ajouter aux favoris » affiche le message. Un second clic ne provoque pas d'erreur.
+- « Mes commandes » liste les favoris sous les commandes, avec leur prix TTC. Le nom mène à la page du produit, « Retirer » le fait disparaître.
+- En changeant de client, les commandes **et** les favoris changent. Avec le client `99`, la page affiche « Aucun favori pour ce client. », sans erreur dans la console.
+
+:::
+
+Un dernier commit, dans les deux projets.
+
+```sh
+# Dans mon-premier-projet/
+git add .
+git commit -m "Table des favoris : modèle et routes"
+
+# Dans boutique/
+git add .
+git commit -m "Favoris sur la page produit et la page Mes commandes"
 ```
 
 ## Aller plus loin : sécuriser l'API avec Sanctum
@@ -2320,9 +2848,9 @@ Route::get('/commandes', [CommandesController::class, "liste"])->middleware('aut
 
 Nous avons maintenant terminé la partie API. Nous avons vu comment créer des routes, des contrôleurs et des modèles. Nous avons aussi vu comment utiliser les méthodes `get()`, `post()`, `put()` et `delete()` pour créer des routes. 
 
-En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
+En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons fait évoluer la base avec la table `favoris`, régénéré les modèles avec `code:models` (et vérifié avec `git diff` ce que la commande avait changé). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
 
-Avec la boutique de `public/boutique/` vous avez également écrit votre premier client : une interface VueJS, une page par écran, qui ne connaît de votre application que ses routes et son JSON. C'est tout l'intérêt d'une API, une application mobile pourra demain consommer exactement les mêmes routes.
+Avec la boutique vous avez également écrit votre premier client : un projet à part, une interface VueJS avec une page par écran, qui ne connaît de votre application que l'adresse de son API, ses routes et son JSON. Comme il vit sur une autre origine, vous avez croisé CORS, que vous retrouverez avec tous les clients web. Une application mobile pourra demain consommer exactement les mêmes routes.
 
 Côté client, la suite :
 

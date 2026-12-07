@@ -113,7 +113,7 @@ Une page web qui ne connaît de Laravel **que** son API.
 ## fetch
 
 ```js
-fetch("/api/produits")
+fetch("http://localhost:8000/api/produits")
   .then((response) => response.json())
   .then((data) => (produits.value = data));
 ```
@@ -125,7 +125,7 @@ Pas de Blade, pas de rechargement de page.
 ## À votre avis ?
 
 ```js
-fetch("/api/produits").then(...);
+fetch("http://localhost:8000/api/produits").then(...);
 console.log("Et moi ?");
 ```
 
@@ -194,12 +194,40 @@ Quelle différence ?
 
 ## Dans le TP
 
-Une boutique, `public/boutique/`, construite **au fil des routes** :
+Une boutique, **à côté** du projet Laravel, construite **au fil des routes** :
 
 - **une page par fonctionnalité** : `liste.html`, `produit.html`, `ajouter.html`, `commandes.html` ;
-- un menu commun pour passer de l'une à l'autre.
+- son propre serveur : `php -S localhost:5500`, l'API restant sur le port `8000`.
 
 Chaque route créée est utilisée tout de suite 😉
+
+---
+
+## Question
+
+La page vient de `localhost:5500`, les données de `localhost:8000`.
+
+Le navigateur va-t-il laisser faire ?
+
+---
+
+## CORS
+
+Deux ports, deux **origines**. Le navigateur ne donne la réponse à la page que si le serveur l'autorise :
+
+```
+Access-Control-Allow-Origin: http://localhost:5500
+```
+
+Laravel autorise `*` par défaut sur `api/*`.
+
+---
+
+## Une règle du navigateur
+
+- Le serveur reçoit la requête et répond : c'est le navigateur qui bloque.
+- Postman, `curl`, une appli mobile ne sont pas des navigateurs : ils l'ignorent.
+- CORS protège les visiteurs, pas l'API.
 
 ---
 
@@ -235,6 +263,18 @@ return response()->json(Produit::paginate(10));
 
 ---
 
+## Une nouvelle table ?
+
+```sh
+php artisan code:models
+```
+
+Le générateur réécrit les modèles **depuis la base**… et efface ce que vous y aviez ajouté.
+
+Un commit avant, un `git diff` après 😉
+
+---
+
 ## Dernière question
 
 Votre API est en ligne.
@@ -262,6 +302,7 @@ C'est le rôle de **Sanctum**, le bonus du TP.
 - **REST** : les verbes HTTP donnent le sens.
 - **Postman** pour tester, un **token** pour protéger.
 - Un client VueJS consomme l'API avec `fetch` : asynchrone, promesses.
+- Client et API sur deux origines : **CORS**.
 - VueJS : on change les **données** (`ref`), la page suit.
 - Une longue liste se **pagine** : `paginate()`.
 
