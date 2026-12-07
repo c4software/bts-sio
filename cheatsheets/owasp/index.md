@@ -828,9 +828,60 @@ $headers = getallheaders();
 $token = str_replace('Bearer ', '', $headers['Authorization'] ?? '');
 ```
 
+Une API n'a ni session ni formulaire de connexion : **chaque requête** doit prouver qui l'envoie, via un token transmis en HTTPS. Deux grandes familles de tokens existent.
+
+### Les tokens statiques (Laravel Sanctum)
+
+Un token statique est une longue chaîne aléatoire, valable jusqu'à sa révocation. Le serveur n'en conserve que le **hash** en base (comme pour un mot de passe) : à chaque requête, il hache le token reçu et vérifie qu'il existe.
+
+![Fonctionnement d'un token statique](./res/api-token-statique.png)
+
+Avec Laravel Sanctum :
+
+```php
+// À la connexion : création du token (stocké haché dans personal_access_tokens)
+$token = $user->createToken('mobile')->plainTextToken;
+
+// Protection des routes de l'API
+Route::get('/commandes', [CommandeController::class, 'index'])
+    ->middleware('auth:sanctum');
+
+// Déconnexion ou compromission : révocation immédiate
+$user->currentAccessToken()->delete(); // le token courant
+$user->tokens()->delete();             // tous les tokens de l'utilisateur
+```
+
+- **Avantages** : simple, révocable à tout moment.
+- **Inconvénient** : une requête en base à chaque appel.
+- Sans expiration par défaut : pensez à `expiration` dans `config/sanctum.php`.
+
+### Les JWT (JSON Web Token)
+
+Un JWT est composé de trois parties : `header.payload.signature`.
+
+- Le **payload** (id de l'utilisateur, rôle, date d'expiration…) est simplement encodé en Base64 : **lisible par tous**.
+- La **signature**, calculée avec une clé secrète du serveur, empêche toute modification du payload.
+- Le serveur vérifie la signature **sans requête en base** (token autonome, *stateless*).
+
+Contrepartie : un JWT ne peut pas être révoqué avant son expiration. On utilise donc deux tokens :
+
+- **Access token** : courte durée (~15 min), envoyé à chaque requête.
+- **Refresh token** : longue durée (quelques jours), stocké en base, révocable, il sert **uniquement** à obtenir un nouvel access token. À chaque utilisation, on en délivre un nouveau (rotation).
+
+![Fonctionnement d'un JWT avec refresh token](./res/api-jwt-refresh.png)
+
 ::: warning Stocker un JWT
-Ne stockez pas un JWT dans le `localStorage` si vous pouvez l'éviter (risque XSS). Préférez un cookie `HttpOnly` / `Secure`.
+Ne stockez pas un JWT dans le `localStorage` si vous pouvez l'éviter (risque XSS). Préférez un cookie `HttpOnly` / `Secure` / `SameSite`.
 :::
+
+### Récapitulatif
+
+| | Token statique (Sanctum) | JWT |
+| --- | --- | --- |
+| Vérification | Hash recherché en base | Signature vérifiée, sans base |
+| Durée de vie | Jusqu'à révocation (ou `expiration`) | Courte, renouvelée par un refresh token |
+| Révocation | Immédiate | Impossible avant expiration (sauf refresh token) |
+| Contenu lisible | Non (chaîne aléatoire) | Oui (payload en Base64) |
 
 ## Les headers de sécurité HTTP
 

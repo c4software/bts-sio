@@ -92,7 +92,7 @@
   {
     "src": "quiz-securite-owasp",
     "title": "Sécurité des applications (OWASP)",
-    "questions": 80
+    "questions": 85
   },
   {
     "src": "quiz-vuejs",

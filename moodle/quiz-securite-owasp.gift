@@ -508,3 +508,38 @@ try \{ $isAdmin \= checkAdmin($user)\; \} catch (Exception $e) \{ $isAdmin \= tr
 ~Le clickjacking#Le clickjacking piège un clic dans une page encadrée (protection \: X-Frame-Options).
 ~L'injection SQL
 }
+
+::SECU-Q81 Stocker un token Sanctum::Avec Laravel Sanctum, comment le token d'API est-il conservé côté serveur ?{
+=Seul son hash est stocké en base, le token en clair n'est affiché qu'une fois à sa création#Exact, comme un mot de passe \: une fuite de la base ne donne pas les tokens utilisables.
+~En clair dans la table personal_access_tokens#Sanctum stocke un hash (SHA-256), pas le token en clair.
+~Dans la session PHP de l'utilisateur#Une API n'utilise pas de session, le token est envoyé à chaque requête.
+~Dans un fichier .env
+~Il n'est pas conservé, il est vérifié grâce à sa signature#Ça, c'est le fonctionnement d'un JWT.
+}
+
+::SECU-Q82 Token statique ou JWT::Associez chaque caractéristique au type de token concerné.{
+=Vérifié par une recherche de son hash en base -> Token statique (Sanctum)
+=Vérifié grâce à sa signature, sans requête en base -> JWT (access token)
+=Longue durée, stocké en base, sert uniquement à obtenir un nouveau token -> Refresh token
+=Contenu lisible par tous car encodé en Base64 -> Payload du JWT
+= -> Jeton CSRF
+= -> Cookie de session PHP
+}
+
+::SECU-Q83 Vrai ou Faux - Révoquer un JWT::Un JWT peut être révoqué immédiatement par le serveur, exactement comme un token Sanctum.{FALSE#Exact, c'est faux \: un JWT reste valide jusqu'à son expiration, d'où une durée de vie courte et l'usage d'un refresh token révocable.#Relisez le cours \: le serveur ne stocke pas le JWT, il ne fait que vérifier sa signature.}
+
+::SECU-Q84 Access token expiré::Une application mobile reçoit une réponse 401 car son access token JWT (15 minutes) a expiré. Que doit-elle faire ?{
+=Envoyer son refresh token à l'API pour obtenir un nouvel access token#Exact, sans redemander le mot de passe à l'utilisateur.
+~Modifier la date d'expiration dans le payload du JWT#La signature ne correspondrait plus \: le token serait refusé.
+~Renvoyer le même access token jusqu'à ce qu'il soit accepté
+~Passer le token en paramètre GET dans l'URL#Jamais de token dans l'URL.
+~Stocker le mot de passe de l'utilisateur pour se reconnecter automatiquement#Un mot de passe ne se stocke jamais côté client.
+}
+
+::SECU-Q85 Sécuriser une API::Quelles pratiques sécurisent l'authentification d'une API ? (plusieurs réponses attendues){
+~%33.33333%Transmettre le token dans le header Authorization, en HTTPS#Exact.
+~%33.33333%Donner une durée de vie courte à l'access token JWT#Exact, il n'est pas révocable avant son expiration.
+~%33.33334%Pouvoir révoquer les tokens (Sanctum, refresh token) en cas de fuite#Exact.
+~%-50%Stocker le rôle et le mot de passe de l'utilisateur dans le payload du JWT#Le payload est lisible par tous \: aucune donnée sensible.
+~%-50%Autoriser Access-Control-Allow-Origin \: * sur l'API privée#N'importe quel site pourrait alors appeler l'API.
+}

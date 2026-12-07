@@ -692,6 +692,57 @@ Un assistant IA propose d'installer un paquet qui n'existe pas. Un attaquant pub
 - ☐ **c.** Le clickjacking
 - ☐ **d.** L'injection SQL
 
+**Question 81 — Stocker un token Sanctum**
+
+Avec Laravel Sanctum, comment le token d'API est-il conservé côté serveur ?
+
+- ☐ **a.** Seul son hash est stocké en base, le token en clair n'est affiché qu'une fois à sa création
+- ☐ **b.** Dans la session PHP de l'utilisateur
+- ☐ **c.** Dans un fichier .env
+- ☐ **d.** En clair dans la table personal_access_tokens
+- ☐ **e.** Il n'est pas conservé, il est vérifié grâce à sa signature
+
+**Question 82 — Token statique ou JWT**
+
+Associez chaque caractéristique au type de token concerné.
+
+| | À relier à… |
+|---|---|
+| Vérifié par une recherche de son hash en base → ______ | • Jeton CSRF |
+| Vérifié grâce à sa signature, sans requête en base → ______ | • JWT (access token) |
+| Longue durée, stocké en base, sert uniquement à obtenir un nouveau token → ______ | • Payload du JWT |
+| Contenu lisible par tous car encodé en Base64 → ______ | • Cookie de session PHP |
+|  | • Refresh token |
+|  | • Token statique (Sanctum) |
+
+**Question 83 — Vrai ou Faux - Révoquer un JWT**
+
+Un JWT peut être révoqué immédiatement par le serveur, exactement comme un token Sanctum.
+
+☐ Vrai  ☐ Faux
+
+**Question 84 — Access token expiré**
+
+Une application mobile reçoit une réponse 401 car son access token JWT (15 minutes) a expiré. Que doit-elle faire ?
+
+- ☐ **a.** Stocker le mot de passe de l'utilisateur pour se reconnecter automatiquement
+- ☐ **b.** Envoyer son refresh token à l'API pour obtenir un nouvel access token
+- ☐ **c.** Renvoyer le même access token jusqu'à ce qu'il soit accepté
+- ☐ **d.** Modifier la date d'expiration dans le payload du JWT
+- ☐ **e.** Passer le token en paramètre GET dans l'URL
+
+**Question 85 — Sécuriser une API**
+
+Quelles pratiques sécurisent l'authentification d'une API ? (plusieurs réponses attendues)
+
+*Plusieurs réponses possibles.*
+
+- ☐ **a.** Donner une durée de vie courte à l'access token JWT
+- ☐ **b.** Autoriser Access-Control-Allow-Origin : * sur l'API privée
+- ☐ **c.** Pouvoir révoquer les tokens (Sanctum, refresh token) en cas de fuite
+- ☐ **d.** Transmettre le token dans le header Authorization, en HTTPS
+- ☐ **e.** Stocker le rôle et le mot de passe de l'utilisateur dans le payload du JWT
+
 
 <div style="page-break-before: always;"></div>
 
@@ -856,3 +907,13 @@ Un assistant IA propose d'installer un paquet qui n'existe pas. Un attaquant pub
 **79.** (c) Un lien unique et temporaire envoyé par email — *Exact, une question secrète avec peu de réponses possibles se devine facilement : c'est une conception non sécurisée (A06).*
 
 **80.** (b) Le slopsquatting, une forme de Supply Chain Attack — *Exact, d'où la règle : vérifier chaque dépendance ajoutée par l'IA.*
+
+**81.** (a) Seul son hash est stocké en base, le token en clair n'est affiché qu'une fois à sa création — *Exact, comme un mot de passe : une fuite de la base ne donne pas les tokens utilisables.*
+
+**82.** Vérifié par une recherche de son hash en base → Token statique (Sanctum) ; Vérifié grâce à sa signature, sans requête en base → JWT (access token) ; Longue durée, stocké en base, sert uniquement à obtenir un nouveau token → Refresh token ; Contenu lisible par tous car encodé en Base64 → Payload du JWT
+
+**83.** Faux — *Exact, c'est faux : un JWT reste valide jusqu'à son expiration, d'où une durée de vie courte et l'usage d'un refresh token révocable.*
+
+**84.** (b) Envoyer son refresh token à l'API pour obtenir un nouvel access token — *Exact, sans redemander le mot de passe à l'utilisateur.*
+
+**85.** (a) Donner une durée de vie courte à l'access token JWT ; (c) Pouvoir révoquer les tokens (Sanctum, refresh token) en cas de fuite ; (d) Transmettre le token dans le header Authorization, en HTTPS — *Exact, il n'est pas révocable avant son expiration. / Exact. / Exact.*

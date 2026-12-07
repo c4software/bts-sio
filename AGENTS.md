@@ -67,6 +67,7 @@ Règle générale : une phrase = une idée, écrite comme on la dirait à l'oral
 - Questions posées à l'audience, souvent seules sur leur slide, réponse sur la suivante (problème, question, réponse).
 - Clôture systématique : slide « Récapitulatif » (puces), puis « Des questions ? » avec « Place au TP 🚀 » en corps.
 - Le deck pose les concepts sans dupliquer les consignes du TP.
+- Schémas de sécurisation des API (`api-token-statique.png`, `api-jwt-refresh.png`, deck `securite_applications` et `cheatsheets/owasp/res/`) : générés par `python3 scripts/schemas-api/generate.py` (rsvg-convert requis), ne pas retoucher les PNG à la main. Le script peut servir de base pour d'autres diagrammes de séquence.
 
 ### TP évalués (points étapes)
 

@@ -935,12 +935,15 @@ Utilisez des outils comme **GitLeaks** ou **TruffleHog** pour scanner l'historiq
 
 ---
 
-### Sécuriser les API et les tokens
+### Sécuriser des API
 
-- **JWT** : Ne stockez jamais d'informations sensibles dans le payload (Base64). Signez-le avec une clé forte et définissez une expiration courte.
+Une API n'a pas de session ni de formulaire de connexion : **chaque requête** doit prouver qui l'envoie.
+
+- **HTTPS obligatoire** : Le token circule à chaque appel.
+- **Token dans le header** `Authorization: Bearer …`, jamais dans l'URL.
 - **Rate Limiting** : Protégez vos endpoints d'authentification et d'API contre le brute-force.
 - **CORS** : Ne laissez jamais `Access-Control-Allow-Origin: *` sur une API privée.
-- **Ne jamais passer de secrets en GET** : Les paramètres d'URL restent dans l'historique du navigateur et les logs serveur.
+- **Contrôle d'accès** : Être authentifié ne donne pas accès à tout (A01).
 
 ---
 
@@ -954,10 +957,56 @@ $token = str_replace('Bearer ', '', $headers['Authorization'] ?? '');
 
 ---
 
+### Les tokens statiques
+
+Une longue chaîne aléatoire, valable jusqu'à sa révocation. Le serveur n'en garde que le **hash** en base.
+
+![Fonctionnement d'un token statique](./img/api-token-statique.png)
+
+---
+
+#### Avec Laravel Sanctum
+
+```php
+// Connexion : création du token (stocké haché)
+$token = $user->createToken('mobile')->plainTextToken;
+
+// Protection des routes de l'API
+Route::get('/commandes', ...)->middleware('auth:sanctum');
+
+// Déconnexion ou fuite : révocation immédiate
+$user->tokens()->delete();
+```
+
+---
+
+### Les JWT (JSON Web Token)
+
+`header.payload.signature` : le payload est lisible (Base64), la **signature** (clé secrète du serveur) empêche de le modifier. Aucune requête en base pour le vérifier.
+
+- **Access token** : courte durée (~15 min), envoyé à chaque requête.
+- **Refresh token** : longue durée, stocké en base, sert uniquement à obtenir un nouvel access token. Révocable.
+
+---
+
+![Fonctionnement d'un JWT avec refresh token](./img/api-jwt-refresh.png)
+
+---
+
 #### Stocker un JWT
 
 `localStorage` (risque XSS)  
 Cookie `HttpOnly` + `Secure` + `SameSite`
+
+---
+
+### Récapitulatif : sécuriser une API
+
+- Une preuve d'identité à **chaque requête**, en HTTPS, dans le header `Authorization`.
+- **Token statique** (Sanctum) : simple, vérifié en base, révocable à tout moment.
+- **JWT** : autonome et signé, mais irrévocable avant expiration, d'où une durée courte.
+- **Refresh token** : renouvelle l'access token sans redemander le mot de passe.
+- Jamais d'information sensible dans un payload JWT, ni de token dans l'URL.
 
 ---
 
