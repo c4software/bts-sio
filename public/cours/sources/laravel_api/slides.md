@@ -194,10 +194,10 @@ Quelle différence ?
 
 ## Dans le TP
 
-Une boutique, **à côté** du projet Laravel, construite **au fil des routes** :
+Deux projets dans `ma-boutique/` : `api/` (Laravel, port `8000`) et `client/` (la boutique, port `5500`).
 
 - **une page par fonctionnalité** : `liste.html`, `produit.html`, `ajouter.html`, `commandes.html` ;
-- son propre serveur : `php -S localhost:5500`, l'API restant sur le port `8000`.
+- construite **au fil des routes**.
 
 Chaque route créée est utilisée tout de suite 😉
 
@@ -266,10 +266,10 @@ return response()->json(Produit::paginate(10));
 ## Une nouvelle table ?
 
 ```sh
-php artisan code:models
+php artisan code:models --table=favoris
 ```
 
-Le générateur réécrit les modèles **depuis la base**… et efface ce que vous y aviez ajouté.
+`--table` lit une seule table et n'écrit que son modèle. Mais un modèle existant est réécrit **depuis la base**… et perd ce que vous y aviez ajouté.
 
 Un commit avant, un `git diff` après 😉
 

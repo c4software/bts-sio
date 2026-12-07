@@ -110,13 +110,21 @@ Je vous laisse créer la base de données en utilisant le script SQL ci-dessus. 
 
 Maintenant que nous avons notre base de données, nous allons créer notre projet. Pour cela, nous allons utiliser la commande `create-project` de Composer.
 
-✋ Attention, le projet sera créé dans le dossier courant.
+Ce TP se termine avec deux projets : l'API (Laravel) et son client, la boutique VueJS. Les deux vivent dans un même dossier, `ma-boutique/`, avec des noms simples, `api` et `client` :
 
-```bash
-composer create-project --prefer-dist laravel/laravel mon-premier-projet
+```
+ma-boutique/
+├── api/      → le projet Laravel, créé maintenant
+└── client/   → la boutique VueJS, créée plus tard dans le TP
 ```
 
-La commande va télécharger l'ensemble des dépendances nécessaire et va créer un dossier `mon-premier-projet` avec les sources.
+```bash
+mkdir ma-boutique
+cd ma-boutique
+composer create-project --prefer-dist laravel/laravel api
+```
+
+La commande va télécharger l'ensemble des dépendances nécessaires et va créer un dossier `api/` avec les sources. C'est dans ce dossier que se passe toute la partie Laravel du TP : pensez à vous y placer (`cd api`) avant chaque commande `php artisan` ou `composer`.
 
 ::: details vous avez récupéré le projet via GIT ?
 
@@ -399,7 +407,7 @@ C'est aussi simple que ça ! Avec cette simple méthode, vous avez écrit votre 
 
 #### 4. Testons
 
-Pour tester, il suffit de lancer votre serveur et d'aller sur la route `/api/produits`. 
+Pour tester, il suffit de lancer votre serveur et d'aller sur la route `/api/produits`.
 
 Pour tester, nous avons deux cas, soit vous avez un navigateur, soit vous avez un outil de requête HTTP.
 
@@ -514,9 +522,9 @@ Pas de `npm`, pas de Vite : la boutique est un simple dossier de fichiers HTML. 
 On pourrait tout empiler dans une seule page, mais le `setup()` finirait à plusieurs centaines de lignes. Nous allons plutôt faire une page par fonctionnalité : chacune a son propre code et n'appelle que les routes dont elle a besoin.
 
 ```
-mes-projets/
-├── mon-premier-projet/   → l'API Laravel (le serveur)
-└── boutique/             → la boutique VueJS (le client)
+ma-boutique/
+├── api/                  → le projet Laravel (le serveur)
+└── client/               → la boutique VueJS (le client)
     ├── liste.html        → GET /api/produits            (la liste des produits)
     ├── produit.html      → GET /api/produits/{id}       (le détail, et le bouton « Commander »)
     ├── ajouter.html      → POST /api/produits           (le formulaire d'ajout)
@@ -530,11 +538,12 @@ Nous les créerons au fil des routes : `liste.html` tout de suite, les autres pl
 
 ### La page de départ
 
-Créez un dossier `boutique/` **à côté** de votre projet Laravel, pas dedans (voir l'arborescence ci-dessus). C'est un projet à part entière : donnez-lui son propre dépôt Git.
+Créez le dossier `client/` dans `ma-boutique/`, **à côté** de `api/` et surtout pas dedans (voir l'arborescence ci-dessus). C'est un projet à part entière : donnez-lui son propre dépôt Git.
 
 ```sh
-mkdir boutique
-cd boutique
+# Depuis le dossier ma-boutique/
+mkdir client
+cd client
 git init
 ```
 
@@ -596,7 +605,7 @@ La règle `.produits` servira à afficher les produits en grille.
 
 ### Lancer la boutique
 
-La boutique a besoin de son propre serveur web, qui envoie ses fichiers au navigateur. Pas besoin d'installer quoi que ce soit : PHP en contient un. Ouvrez un **second terminal**, placez-vous dans le dossier `boutique/` et lancez :
+La boutique a besoin de son propre serveur web, qui envoie ses fichiers au navigateur. Pas besoin d'installer quoi que ce soit : PHP en contient un. Ouvrez un **second terminal**, placez-vous dans le dossier `client/` et lancez :
 
 ```sh
 php -S localhost:5500
@@ -608,8 +617,14 @@ Vous avez maintenant deux terminaux, à laisser ouverts pendant tout le TP :
 
 | Terminal | Dossier               | Commande                  | Adresse                 | Rôle                |
 | -------- | --------------------- | ------------------------- | ----------------------- | ------------------- |
-| 1        | `mon-premier-projet/` | `php artisan serve`       | `http://localhost:8000` | L'API (le serveur)  |
-| 2        | `boutique/`           | `php -S localhost:5500`   | `http://localhost:5500` | La boutique (le client) |
+| 1        | `ma-boutique/api/`    | `php artisan serve`       | `http://localhost:8000` | L'API (le serveur)  |
+| 2        | `ma-boutique/client/` | `php -S localhost:5500`   | `http://localhost:5500` | La boutique (le client) |
+
+Tout est en place. Mais que se passe-t-il exactement quand vous ouvrez une page de la boutique ?
+
+![Deux dossiers, deux serveurs : l'API et son client](./ressources/api_organisation.svg)
+
+Le navigateur récupère les pages auprès du serveur du client (①). Le JavaScript de ces pages appelle ensuite l'API, sur l'autre serveur (②), qui répond en JSON (③). Nous reviendrons sur l'en-tête `Access-Control-Allow-Origin` un peu plus loin.
 
 ::: tip Vous utilisez VSCode ?
 
@@ -791,7 +806,7 @@ Le `*` veut dire « toutes les origines ». Depuis Laravel 11, c'est la règle p
 
 #### Expérience : fermer la porte
 
-Pour voir CORS à l'œuvre, nous allons autoriser une autre origine que la nôtre. Ouvrez un troisième terminal dans `mon-premier-projet/` (les deux serveurs continuent de tourner) :
+Pour voir CORS à l'œuvre, nous allons autoriser une autre origine que la nôtre. Ouvrez un troisième terminal dans `api/` (les deux serveurs continuent de tourner) :
 
 ```sh
 php artisan config:publish cors
@@ -844,7 +859,7 @@ Une dernière expérience, pour comprendre pourquoi la boutique a besoin de son 
 Essayez ! L'adresse de la page commence alors par `file://`, et la page affiche <code v-pre>{{ produit.nom }}</code> tel quel. La console explique pourquoi :
 
 ```
-Access to script at 'file:///…/boutique/commun.js' from origin 'null' has been blocked by CORS policy:
+Access to script at 'file:///…/client/commun.js' from origin 'null' has been blocked by CORS policy:
 Cross origin requests are only supported for protocol schemes: … http, https, …
 ```
 
@@ -909,11 +924,11 @@ return { produits, prixTTC };
 Et Git ? Vous avez oublié de faire un commit ? Pas de panique, vous pouvez toujours faire un commit avec les fichiers modifiés. Vous avez maintenant **deux** projets, donc deux dépôts : un commit dans chacun.
 
 ```sh
-# Dans mon-premier-projet/ (l'API)
+# Dans api/
 git add .
 git commit -m "Ajout de la liste des produits"
 
-# Dans boutique/ (le client)
+# Dans client/
 git add .
 git commit -m "Ajout de la liste des produits"
 ```
@@ -942,7 +957,7 @@ Pour passer un paramètre à une route, il faut utiliser les accolades. Exemple 
 Route::get('/produits/{id}', [ProduitsController::class, "detail"]);
 ```
 
-Le paramètre `id` sera accessible dans la méthode `detail` du contrôleur. 
+Le paramètre `id` sera accessible dans la méthode `detail` du contrôleur.
 
 ```php
 function detail($id){
@@ -978,7 +993,7 @@ Cliquez sur « Voir » : vous obtenez une 404, c'est normal, la page n'existe pa
 
 #### 2. La page
 
-Créez `produit.html` (dans `boutique/`) avec le contenu suivant. Vous y retrouvez le même `<head>` et le même menu que dans `liste.html` (sans `aria-current` : cette page n'a pas d'entrée dans le menu).
+Créez `produit.html` (dans `client/`) avec le contenu suivant. Vous y retrouvez le même `<head>` et le même menu que dans `liste.html` (sans `aria-current` : cette page n'a pas d'entrée dans le menu).
 
 ```html
 <!DOCTYPE html>
@@ -1119,7 +1134,7 @@ Pour la création d'un produit, nous créons un nouveau produit et nous lui assi
 
 ### 3. Tester
 
-Pour tester, vous devrez utiliser Postman. À votre avis pourquoi ? 
+Pour tester, vous devrez utiliser Postman. À votre avis pourquoi ?
 
 Nous allons le réaliser ensemble, mais si vous le souhaitez, voilà la procédure :
 
@@ -1315,11 +1330,11 @@ Un simple `GET` n'a pas besoin de cette question préalable, un `POST` en JSON o
 Et oui encore un commit… dans les deux projets.
 
 ```sh
-# Dans mon-premier-projet/
+# Dans api/
 git add .
 git commit -m "Ajout de la route création d'un produit"
 
-# Dans boutique/
+# Dans client/
 git add .
 git commit -m "Page d'ajout d'un produit"
 ```
@@ -1378,7 +1393,7 @@ Je vous laisse écrire le code pour cette partie. En reprenant les étapes préc
 
 Où allons-nous ranger cette méthode ? Dans le contrôleur `CommandesController` ou dans le contrôleur `ClientsController` ?
 
-- Si vous avez choisi `CommandesController`, vous avez raison. 
+- Si vous avez choisi `CommandesController`, vous avez raison.
 
 Pourquoi ? Parce que nous listons les commandes d'un client. Donc nous devons aller chercher les commandes dans le contrôleur `CommandesController`.
 
@@ -1403,7 +1418,7 @@ function commandesClient($idClient){
 
 #### Obtenir les commandes d'un client
 
-Un peu d'aide pour cette partie. Pour obtenir toutes les commandes d'un client, nous allons utiliser la méthode `commandes()` qui permet de récupérer les commandes d'un client. 
+Un peu d'aide pour cette partie. Pour obtenir toutes les commandes d'un client, nous allons utiliser la méthode `commandes()` qui permet de récupérer les commandes d'un client.
 
 ```php
 // Exemple de méthode qui récupère toutes les commandes d'un client
@@ -1460,7 +1475,7 @@ Je vous laisse observer la différence entre les deux réponses :
 
 ::: tip `with()`
 
-Le `with()` permet de récupérer les données d'une autre table. Vous pouvez également déclarer le `with()` dans le modèle. 
+Le `with()` permet de récupérer les données d'une autre table. Vous pouvez également déclarer le `with()` dans le modèle.
 
 Exemple, **dans le modèle `Commande`** :
 
@@ -1472,7 +1487,7 @@ En indiquant le `$with` dans le modèle, votre jointure sera automatiquement eff
 
 :::
 
-::: details Qu'avez-vous observé ? 
+::: details Qu'avez-vous observé ?
 
 - La première réponse contient les commandes du client.
 - La deuxième réponse contient les commandes du client et les produits commandés.
@@ -1491,7 +1506,7 @@ Je vous laisse écrire le code pour cette partie. En reprenant les étapes préc
 
 ::: tip Rappel
 
-Pour supprimer une commande, il faut un identifiant de commande. 
+Pour supprimer une commande, il faut un identifiant de commande.
 
 Vous pouvez le passer en paramètre de la route ou le récupérer dans le corps de la requête. Exemple :
 
@@ -2089,7 +2104,7 @@ Je vous laisse écrire le code pour cette partie. En reprenant les étapes préc
 
 ::: tip Rappel
 
-Pour authentifier un client, il faut un email et un mot de passe. 
+Pour authentifier un client, il faut un email et un mot de passe.
 
 Vous pouvez passer ces informations en paramètre de la route ou les récupérer dans le corps de la requête. Exemple :
 
@@ -2111,16 +2126,6 @@ HTTP/1.1 401 Unauthorized
 ```
 
 :::
-
-### Vous êtes en avance ?
-
-Quelques pistes pour la boutique, sans aide cette fois :
-
-- Une vraie connexion : une nouvelle page `connexion.html` (et son entrée dans le menu) avec un formulaire email / mot de passe qui appelle votre route `POST /api/client/authentification`. En cas de succès, enregistrez l'`id` du client renvoyé avec `enregistrerIdClient` : les autres pages le reliront sans changement. En cas de `401`, affichez le message d'erreur (regardez `response.ok` ou `response.status` avant le `.json()`).
-- Une page `inscription.html` qui appelle votre route de création d'un client.
-- Choisir la quantité avant de commander.
-- Afficher le total des commandes du client sur `commandes.html` avec `computed`, qui s'importe en plus de `ref` : `import { createApp, ref, computed } from ...`.
-- Si vous faites la partie Sanctum ci-dessous : envoyez le token dans chaque requête avec l'en-tête `Authorization: "Bearer " + token`.
 
 ## Paginer la liste des produits
 
@@ -2327,11 +2332,11 @@ Aucune autre page n'a eu besoin d'être touchée : elles n'appellent pas `GET /a
 N'oubliez pas de faire un commit, dans les deux projets.
 
 ```sh
-# Dans mon-premier-projet/
+# Dans api/
 git add .
 git commit -m "Pagination de la liste des produits"
 
-# Dans boutique/
+# Dans client/
 git add .
 git commit -m "Pagination de la liste des produits"
 ```
@@ -2361,11 +2366,16 @@ Les deux clés étrangères relient la table aux clients et aux produits. La lig
 
 ### Mettre à jour les modèles
 
-Pour Laravel, la table `favoris` n'existe pas encore : aucun modèle ne la représente. Nous allons relancer le générateur qui a créé les modèles au début du TP.
+Pour Laravel, la table `favoris` n'existe pas encore : aucun modèle ne la représente. Nous allons relancer le générateur qui a créé les modèles au début du TP, mais table par table cette fois. Son option `--table` indique **quelle table lire** : seul le modèle de cette table est écrit, les autres ne bougent pas.
+
+Deux modèles nous intéressent :
+
+- `Favori`, le nouveau modèle de la table `favoris` ;
+- `Client`, pour qu'il connaisse ses favoris (une relation `favoris()`, comme il a déjà `commandes()`).
 
 ::: danger Avant de lancer la commande
 
-Le générateur écrit les modèles **à partir de la base de données**. Il ne sait rien de ce que vous avez ajouté à la main dans vos modèles, comme les `use HasApiTokens, HasFactory, Notifiable;` de `Client` et `Produit`.
+Le générateur écrit les modèles **à partir de la base de données**. Il ne sait rien de ce que vous avez ajouté à la main, comme le `use HasApiTokens, HasFactory, Notifiable;` de `Client`. S'il réécrit un modèle existant, ces lignes disparaissent.
 
 Faites donc un commit **avant**, côté API. Git vous montrera ensuite exactement ce que la commande a changé.
 
@@ -2376,26 +2386,30 @@ git commit -m "Avant la mise à jour des modèles"
 
 :::
 
-Lancez maintenant le générateur, comme au début du TP :
+D'abord le nouveau modèle :
 
 ```sh
-php artisan code:models
+php artisan code:models --table=favoris
 ```
-
-Puis regardez ce qui a changé :
 
 ```sh
 git status
 ```
 
 ```
-	modified:   app/Models/Client.php
-	modified:   app/Models/Produit.php
 Untracked files:
-	app/Models/Favori.php
+ app/Models/Favori.php
 ```
 
-Un nouveau modèle, `Favori`, et deux modèles modifiés. Regardons `Client` de plus près :
+Un seul fichier, tout neuf : aucun risque. Ouvrez `Favori.php`. Il contient deux relations, `client()` et `produit()` (`belongsTo` : un favori **appartient à** un client et à un produit), et un `$fillable` avec `id_client` et `id_produit`. Le générateur a tout déduit des clés étrangères de la table.
+
+Ensuite, le modèle `Client`, qui doit apprendre qu'il a des favoris. Pour cela, on lui fait relire la table `clients` :
+
+```sh
+php artisan code:models --table=clients
+```
+
+Cette fois, le fichier existait déjà. Regardons ce que la commande en a fait :
 
 ```sh
 git diff app/Models/Client.php
@@ -2413,36 +2427,43 @@ git diff app/Models/Client.php
  …
  class Client extends Model
  {
--	use HasApiTokens, HasFactory, Notifiable;
+- use HasApiTokens, HasFactory, Notifiable;
 -
- 	protected $table = 'clients';
+  protected $table = 'clients';
  …
 +
-+	public function favoris()
-+	{
-+		return $this->hasMany(Favori::class, 'id_client');
-+	}
++ public function favoris()
++ {
++  return $this->hasMany(Favori::class, 'id_client');
++ }
  }
 ```
 
 ::: details Question : que nous apprend ce `git diff` ?
 
-- Les lignes en `+` (vertes) sont ce que le générateur a ajouté : la relation `favoris()`. Un client **a plusieurs** favoris (`hasMany`), reliés par la colonne `id_client`. Le générateur l'a déduit tout seul de la clé étrangère.
+- Les lignes en `+` (vertes) sont ce que le générateur a ajouté : la relation `favoris()`. Un client **a plusieurs** favoris (`hasMany`), reliés par la colonne `id_client`. En relisant la table `clients`, le générateur a vu que la table `favoris` pointait vers elle.
 - Les lignes en `-` (rouges) sont ce qu'il a supprimé : vos `use` et la ligne `use HasApiTokens, HasFactory, Notifiable;`. Ils n'existent pas dans la base de données, le générateur ne pouvait pas les connaître.
 
 Sans le commit, vous auriez perdu ces lignes sans vous en rendre compte… jusqu'au prochain `db:seed`, qui aurait échoué.
 
 :::
 
-C'est à vous : remettez les lignes supprimées dans `Client.php`, puis faites de même pour `Produit.php` (`git diff app/Models/Produit.php`). Les lignes rouges du `diff` sont exactement celles à recopier.
+C'est à vous : remettez dans `Client.php` les lignes supprimées. Les lignes rouges du `diff` sont exactement celles à recopier.
 
 ::: tip Point de contrôle
 
-`git diff app/Models` ne montre plus **aucune** ligne en `-` : seulement les ajouts du générateur (la relation `favoris()` dans `Client` et dans `Produit`). Le nouveau modèle `Favori` contient deux relations, `client()` et `produit()` (`belongsTo` : un favori **appartient à** un client et à un produit), et un `$fillable` avec `id_client` et `id_produit`.
+- `git status` montre `Favori.php` (nouveau) et `Client.php` (modifié), et **rien d'autre** : `Produit`, `Commande` n'ont pas bougé.
+- `git diff app/Models/Client.php` ne montre plus **aucune** ligne en `-` : seulement les ajouts du générateur (la relation `favoris()`).
 
 :::
 
-Autre possibilité : ne générer que la nouvelle table, avec `php artisan code:models --table=favoris`. Seul `Favori.php` est créé, rien d'autre n'est touché… mais `Client` et `Produit` ne reçoivent pas leur relation `favoris()`, il faut alors l'écrire à la main (quatre lignes, sur le modèle de `commandes()`). Les deux méthodes se valent : l'important est de savoir ce que fait la commande, et d'avoir un commit avant de la lancer.
+Et `Produit` ? La table `favoris` pointe aussi vers `produits` : `php artisan code:models --table=produits` lui ajouterait une relation `favoris()` (« les clients qui ont ce produit en favori »)… et effacerait son `use HasFactory;`. Nous n'en avons pas besoin dans ce TP, nous ne le touchons pas.
+
+::: details Et `php artisan code:models` tout court ?
+
+Sans `--table`, le générateur réécrit **tous** les modèles d'un coup : `Favori` est créé, `Client` et `Produit` reçoivent leur relation `favoris()`… et perdent tous les deux ce que vous y aviez ajouté. Ça fonctionne aussi, à condition d'avoir fait un commit avant et de tout vérifier avec `git diff`. Avec `--table`, vous savez exactement quels fichiers vont changer.
+
+:::
 
 ### Les routes des favoris
 
@@ -2692,11 +2713,11 @@ Si la réponse n'est pas bonne, on range une liste vide : « Aucun favori pour c
 Un dernier commit, dans les deux projets.
 
 ```sh
-# Dans mon-premier-projet/
+# Dans api/
 git add .
 git commit -m "Table des favoris : modèle et routes"
 
-# Dans boutique/
+# Dans client/
 git add .
 git commit -m "Favoris sur la page produit et la page Mes commandes"
 ```
@@ -2846,9 +2867,9 @@ Route::get('/commandes', [CommandesController::class, "liste"])->middleware('aut
 
 ## Conclusion
 
-Nous avons maintenant terminé la partie API. Nous avons vu comment créer des routes, des contrôleurs et des modèles. Nous avons aussi vu comment utiliser les méthodes `get()`, `post()`, `put()` et `delete()` pour créer des routes. 
+Nous avons maintenant terminé la partie API. Nous avons vu comment créer des routes, des contrôleurs et des modèles. Nous avons aussi vu comment utiliser les méthodes `get()`, `post()`, `put()` et `delete()` pour créer des routes.
 
-En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons fait évoluer la base avec la table `favoris`, régénéré les modèles avec `code:models` (et vérifié avec `git diff` ce que la commande avait changé). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
+En Bonus, nous avons aussi vu comment utiliser les méthodes `where()` et `with()` pour filtrer les résultats, et `paginate()` pour découper une liste en pages (en validant les paramètres reçus). Nous avons fait évoluer la base avec la table `favoris`, et mis à jour seulement les modèles concernés avec `code:models --table=…` (en vérifiant avec `git diff` ce que la commande avait changé). Nous avons également vu comment il était possible de sécuriser nos routes avec Laravel Sanctum.
 
 Avec la boutique vous avez également écrit votre premier client : un projet à part, une interface VueJS avec une page par écran, qui ne connaît de votre application que l'adresse de son API, ses routes et son JSON. Comme il vit sur une autre origine, vous avez croisé CORS, que vous retrouverez avec tous les clients web. Une application mobile pourra demain consommer exactement les mêmes routes.
 
