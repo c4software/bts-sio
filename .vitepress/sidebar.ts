@@ -32,6 +32,8 @@ export default [
       { text: "Le principe", link: "/tp/agentic/principe.md" },
       { text: "Utiliser un agent (OpenCode)", link: "/tp/agentic/utilisation.md" },
       { text: "Les limites", link: "/tp/agentic/limites.md" },
+      { text: "Utiliser le MCP de la section", link: "/tp/agentic/mcp.md" },
+      { text: "Créer un serveur MCP (Laravel)", link: "/tp/agentic/mcp-laravel.md" },
       { text: "Bonus : monter son proxy", link: "/tp/agentic/proxy.md" }
     ]
   },

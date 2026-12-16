@@ -68,6 +68,7 @@ Règle générale : une phrase = une idée, écrite comme on la dirait à l'oral
 - Clôture systématique : slide « Récapitulatif » (puces), puis « Des questions ? » avec « Place au TP 🚀 » en corps.
 - Le deck pose les concepts sans dupliquer les consignes du TP.
 - Schémas de sécurisation des API (`api-token-statique.png`, `api-jwt-refresh.png`, deck `securite_applications` et `cheatsheets/owasp/res/`) : générés par `python3 scripts/schemas-api/generate.py` (rsvg-convert requis), ne pas retoucher les PNG à la main. Le script peut servir de base pour d'autres diagrammes de séquence.
+- Diagramme de séquence MCP (`tp/agentic/res/mcp_echanges.svg`) : généré par `python3 scripts/schemas-mcp/generate.py`, ne pas retoucher le SVG à la main. Les deux autres schémas MCP (`mcp_principe.svg`, `mcp_laravel_trajet.svg`) sont écrits à la main.
 
 ### TP évalués (points étapes)
 

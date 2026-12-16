@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="font-variant-ligatures:none" width="900" height="440" viewBox="0 0 900 440" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    <marker id="arrowB" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+  </defs>
+  <rect width="900" height="440" fill="#ffffff"/>
+
+  <!-- Le modèle -->
+  <rect x="20" y="150" width="170" height="120" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <text x="105" y="190" text-anchor="middle" font-weight="700" font-size="17" fill="#0f172a">Le modèle</text>
+  <text x="105" y="214" text-anchor="middle" font-size="13" fill="#475569">choisit l'outil</text>
+  <text x="105" y="232" text-anchor="middle" font-size="13" fill="#475569">et ses arguments,</text>
+  <text x="105" y="250" text-anchor="middle" font-size="13" fill="#475569">n'exécute rien</text>
+
+  <!-- L'agent -->
+  <rect x="250" y="40" width="250" height="360" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="375" y="72" text-anchor="middle" font-weight="700" font-size="17" fill="#0f172a">L'agent (OpenCode)</text>
+  <rect x="270" y="95" width="210" height="110" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="285" y="120" font-size="12" font-weight="600" fill="#475569">OUTILS INTÉGRÉS</text>
+  <text x="285" y="146" font-size="14" fill="#0f172a">read, edit, write,</text>
+  <text x="285" y="166" font-size="14" fill="#0f172a">grep, shell, webfetch…</text>
+  <text x="285" y="190" font-size="12" fill="#475569" font-style="italic">fournis avec l'agent</text>
+  <rect x="270" y="225" width="210" height="155" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <text x="285" y="250" font-size="12" font-weight="600" fill="#2563eb">CLIENT MCP</text>
+  <text x="285" y="276" font-size="14" fill="#0f172a">se connecte aux serveurs</text>
+  <text x="285" y="296" font-size="14" fill="#0f172a">déclarés dans opencode.json,</text>
+  <text x="285" y="316" font-size="14" fill="#0f172a">récupère leurs outils</text>
+  <text x="285" y="336" font-size="14" fill="#0f172a">et les appelle à la demande</text>
+  <text x="285" y="362" font-size="12" fill="#475569" font-style="italic">ajoutés par vous</text>
+
+  <!-- Modèle <-> agent -->
+  <path d="M190,195 H245" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M250,228 H195" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="220" y="292" text-anchor="middle" font-size="12" fill="#475569">API</text>
+  <text x="220" y="308" text-anchor="middle" font-size="12" fill="#475569">du modèle</text>
+
+  <!-- Serveurs MCP -->
+  <g stroke-width="2">
+    <rect x="600" y="40" width="280" height="105" rx="12" fill="#dcfce7" stroke="#16a34a"/>
+    <rect x="600" y="165" width="280" height="105" rx="12" fill="#dcfce7" stroke="#16a34a"/>
+    <rect x="600" y="290" width="280" height="110" rx="12" fill="#f1f5f9" stroke="#475569" stroke-dasharray="6 5"/>
+  </g>
+  <text x="620" y="70" font-weight="700" font-size="16" fill="#0f172a">sio-bdd (la section)</text>
+  <text x="620" y="94" font-size="13" fill="#0f172a">bdd.dombtsig.local/mcp</text>
+  <text x="620" y="116" font-size="13" fill="#475569">vos bases, vos comptes,</text>
+  <text x="620" y="134" font-size="13" fill="#475569">vos domaines .etud</text>
+  <text x="620" y="195" font-weight="700" font-size="16" fill="#0f172a">Votre boutique Laravel</text>
+  <text x="620" y="219" font-size="13" fill="#0f172a">localhost:8000/mcp</text>
+  <text x="620" y="241" font-size="13" fill="#475569">le catalogue et le stock</text>
+  <text x="620" y="259" font-size="13" fill="#475569">(le TP suivant)</text>
+  <text x="620" y="320" font-weight="700" font-size="16" fill="#0f172a">D'autres serveurs…</text>
+  <text x="620" y="344" font-size="13" fill="#475569">une documentation, GitLab,</text>
+  <text x="620" y="362" font-size="13" fill="#475569">un navigateur, un agenda :</text>
+  <text x="620" y="380" font-size="13" fill="#475569">le même protocole pour tous</text>
+
+  <!-- Client <-> serveurs -->
+  <g stroke="#2563eb" stroke-width="2" fill="none">
+    <path d="M480,270 C540,270 545,92 595,92" marker-end="url(#arrowB)"/>
+    <path d="M480,300 C540,300 545,218 595,218" marker-end="url(#arrowB)"/>
+    <path d="M480,330 C540,330 545,345 595,345" marker-end="url(#arrowB)" stroke-dasharray="6 5"/>
+  </g>
+  <text x="540" y="425" text-anchor="middle" font-size="13" fill="#2563eb">MCP : JSON-RPC sur HTTP (ou stdio en local)</text>
+</svg>
