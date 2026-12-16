@@ -2,7 +2,7 @@
 description: "Le développement agentique, MCP : brancher un agent sur des outils externes. Comprendre le protocole (client, serveur, tools/list, tools/call), créer son jeton sur sio-bdd, interroger le serveur MCP de la section à la main avec curl puis depuis OpenCode, et encadrer ce que l'agent a le droit de faire avec vos bases."
 ---
 
-# Le développement agentique : utiliser le MCP de la section
+# Le développement agentique : utiliser le MCP de SIO-BDD
 
 ::: details Sommaire
 [[toc]]
@@ -52,6 +52,7 @@ Questions :
 - Si vous changez de modèle (passer de DeepSeek à Nemotron, par exemple), faut-il modifier le serveur MCP ?
 
 ::: details Réponse
+
 - Techniquement, non. Un agent avec `shell` peut appeler n'importe quelle API web. Mais il devrait deviner l'API (les adresses, les paramètres, l'authentification), et vous devriez lui donner des droits très larges. Le serveur MCP, lui, décrit ses outils. Il connaît les règles métier mieux que le modèle (le préfixe de vos bases, par exemple). Et vous pouvez autoriser les outils un par un.
 - Non. Le serveur parle au client MCP de l'agent, jamais au modèle. L'agent se charge de traduire les outils dans le format de l'API du modèle (celui que vous avez vu dans [le TP sur le principe](./principe.md#trois-api-pour-la-meme-chose)).
 :::
@@ -67,7 +68,7 @@ Ce schéma montre les échanges quand vous demandez à l'agent de créer une bas
 Pour les outils, il y a trois méthodes à connaître :
 
 | Méthode | Qui l'envoie | Ce qu'elle fait |
-|---|---|---|
+| --- | --- | --- |
 | `initialize` | le client, au démarrage | présentation : version du protocole, nom du serveur, ses capacités et ses instructions |
 | `tools/list` | le client, au démarrage | la liste des outils, chacun avec un nom, une description et ses paramètres en JSON Schema |
 | `tools/call` | le client, quand le modèle le demande | exécute un outil avec ses arguments et renvoie le résultat |
@@ -85,7 +86,7 @@ Chez le fournisseur du modèle (OpenCode, NVIDIA, AMD, le proxy de la classe…)
 sio-bdd propose sept outils. Ils agissent avec vos droits et font les mêmes contrôles que le site. Par MCP, vous ne pouvez donc rien faire de plus que depuis la page web.
 
 | Outil | Ce qu'il fait | Modifie quelque chose ? |
-|---|---|---|
+| --- | --- | --- |
 | `whoami` | votre login, votre compte principal, les moteurs disponibles | non |
 | `get_connection_info` | hôte, port, compte, **mot de passe** et chaîne de connexion d'un moteur | non |
 | `list_databases` | les bases que vous gérez et celles partagées avec vous | non |
@@ -249,6 +250,7 @@ Un piège est apparu à la préparation de ce TP (OpenCode 2.5.1). Les connexion
 ```bash
 opencode service restart
 ```
+
 :::
 
 ::: tip Point de contrôle
@@ -278,6 +280,7 @@ Questions, en essayant chaque fois dans OpenCode :
 - Demandez « Supprime la base tp_mcp ». L'agent vous a-t-il demandé votre accord avant de le faire ?
 
 ::: details Réponse
+
 - `get_connection_info`, avec `engine` à `pgsql`. Le modèle l'a déduit de la description du paramètre `engine` (« Moteur visé »).
 - Dans le contexte de la conversation, donc chez le fournisseur du modèle. Il est aussi dans l'historique des sessions d'OpenCode, sur votre disque. Pour le mot de passe de vos bases d'exercice, c'est acceptable. Pour une vraie base de production, un serveur MCP qui renvoie des mots de passe à un agent serait une mauvaise idée.
 - Non. Par défaut, OpenCode autorise tout, outils MCP compris, et la base a été supprimée sans aucune question. Nous corrigeons ça dans la partie suivante.
@@ -311,6 +314,7 @@ Questions :
 - Avec cette règle en `deny`, nous avons demandé à l'agent « Supprime la base eleve1_garder ». Il a répondu que le serveur n'exposait aucun outil de suppression… puis il a tenté de se connecter lui-même à MySQL, en Python, pour lancer un `DROP DATABASE`. Pourquoi n'y est-il pas arrivé ? Qu'est-ce qui l'aurait laissé faire ?
 
 ::: details Réponse
+
 - L'outil disparaît. OpenCode ne le présente même plus au modèle, qui ne peut donc pas l'appeler.
 - Il n'y est pas arrivé parce qu'aucun module Python pour MySQL (`pymysql`, `mysql.connector`) n'était installé sur le poste de test. Mais l'agent avait `shell`, et `get_connection_info` lui donne le mot de passe. Avec un client MySQL installé, rien ne l'arrêtait, et il proposait d'ailleurs d'en installer un. Une permission sur un outil ne protège pas des autres chemins. Vous l'avez déjà vu avec la règle `deny` sur `rm *` du [TP sur les limites](./limites.md#des-permissions-trop-larges) : gardez `shell` en `ask` par défaut, et lisez chaque commande avant d'accepter.
 :::
