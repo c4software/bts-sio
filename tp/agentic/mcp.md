@@ -353,7 +353,7 @@ Le site est servi par un seul processus PHP. Une requête trop lourde bloquerait
 
 ### Le scénario en vidéo
 
-Voici une session filmée avec Pi, un autre agent, branché sur le même serveur (`pi mcp add`, la commande est aussi sur la page **Comptes**). Le compte est celui de l'enseignant. J'y ai posé trois demandes :
+Voici une session filmée avec Pi, un autre agent, branché sur le même serveur (`pi mcp add`, la commande est aussi sur la page **Comptes**). J'y ai posé trois demandes :
 
 1. « Liste mes bases de données. »
 2. « Donne-moi des informations sur la base wordpress : ses tables et leur taille. »
