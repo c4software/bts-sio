@@ -79,7 +79,7 @@ echanges = build("Une demande, du début à la fin", LANES, [
     ("req", "agent", "serveur", "1. initialize\n`Authorization: Bearer siobdd_…"),
     ("ret", "serveur", "agent", "2. nom, version, instructions"),
     ("req", "agent", "serveur", "3. tools/list"),
-    ("ret", "serveur", "agent", "4. 7 outils : nom, description, paramètres"),
+    ("ret", "serveur", "agent", "4. 8 outils : nom, description, paramètres"),
     ("sep", "Vous : « Crée-moi une base tp_mcp »"),
     ("req", "agent", "modele", "5. votre demande + la description des outils"),
     ("ret", "modele", "agent", "6. appelle create_database\n`{ \"name\": \"tp_mcp\" }"),
